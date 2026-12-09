@@ -29,7 +29,8 @@ enum DockBridge {
         for app: AndroidApp,
         serial: String,
         scrcpyPath: String,
-        screenSpec: String
+        screenSpec: String,
+        windowSize: (width: Int, height: Int)
     ) throws -> URL {
         let fm = FileManager.default
         let appURL = launcherURL(for: app.name)
@@ -48,8 +49,14 @@ enum DockBridge {
         let escapedTitle = "\(app.name) — mDROÏD".replacingOccurrences(of: "\"", with: "\\\"")
         let script = """
         #!/bin/zsh
-        export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
-        exec "\(escapedScrcpy)" -s "\(serial)" --new-display="\(screenSpec)" --start-app="\(app.packageName)" --window-title="\(escapedTitle)" --no-vd-destroy-content
+        export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/Library/Android/sdk/platform-tools:/usr/bin:/bin:$PATH"
+        "\(escapedScrcpy)" -s "\(serial)" --new-display="\(screenSpec)" --no-vd-system-decorations --no-mouse-hover --start-app="\(app.packageName)" --window-title="\(escapedTitle)" --window-width=\(windowSize.width) --window-height=\(windowSize.height) --no-vd-destroy-content 2>&1 | while IFS= read -r line; do
+          if [[ "$line" == *"New display:"*"(id="* ]]; then
+            disp_id="${line##*(id=}"
+            disp_id="${disp_id%%)*}"
+            adb -s "\(serial)" shell wm set-display-windowing-mode -d "$disp_id" 1 >/dev/null 2>&1 &
+          fi
+        done
         """
         try script.write(to: execURL, atomically: true, encoding: .utf8)
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: execURL.path)

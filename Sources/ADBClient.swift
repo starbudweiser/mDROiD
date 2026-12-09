@@ -33,6 +33,41 @@ final class ADBClient {
         return ver.isEmpty ? "Android" : "Android \(ver)"
     }
 
+    /// Récupère la résolution et la densité natives de l'appareil (normalisées en portrait : largeur ≤ hauteur).
+    func displayMetrics(adbPath: String, serial: String) async -> (width: Int, height: Int, dpi: Int)? {
+        let sizeRes = await ProcessRunner.run(executable: adbPath, arguments: ["-s", serial, "shell", "wm", "size"], timeout: 5)
+        guard sizeRes.succeeded else { return nil }
+        var width: Int?
+        var height: Int?
+        for line in sizeRes.stdout.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.contains("size:") else { continue }
+            if let valuePart = trimmed.split(separator: ":").last {
+                let dims = valuePart.trimmingCharacters(in: .whitespaces).split(separator: "x")
+                if dims.count == 2, let w = Int(dims[0]), let h = Int(dims[1]), w > 0, h > 0 {
+                    // Override size apparaît après Physical size et prend priorité
+                    width = w
+                    height = h
+                }
+            }
+        }
+        guard let rawW = width, let rawH = height else { return nil }
+
+        let dpiRes = await ProcessRunner.run(executable: adbPath, arguments: ["-s", serial, "shell", "wm", "density"], timeout: 5)
+        var dpi = 420
+        if dpiRes.succeeded {
+            for line in dpiRes.stdout.components(separatedBy: .newlines) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard trimmed.contains("density:") else { continue }
+                if let valuePart = trimmed.split(separator: ":").last,
+                   let parsed = Int(valuePart.trimmingCharacters(in: .whitespaces)), parsed > 0 {
+                    dpi = parsed
+                }
+            }
+        }
+        return (min(rawW, rawH), max(rawW, rawH), dpi)
+    }
+
     func listPackages(adbPath: String, serial: String, trackedDevApps: [AndroidApp]) async -> [AndroidApp] {
         let thirdParty = await ProcessRunner.run(executable: adbPath, arguments: ["-s", serial, "shell", "pm", "list", "packages", "-3"], timeout: 10)
         guard thirdParty.succeeded else { return trackedDevApps }

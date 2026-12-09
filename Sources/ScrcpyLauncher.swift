@@ -32,26 +32,60 @@ final class ScrcpyLauncher {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: scrcpyPath)
 
+        let visibleFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let winSize = screenProfile.windowSize(for: orientation, visibleFrame: visibleFrame)
+
         var args: [String] = [
             "-s", serial,
             "--window-title=\(app.name) — mDROÏD",
             "--new-display=\(screenProfile.scrcpySpec(for: orientation))",
+            "--no-vd-system-decorations",
+            "--no-mouse-hover",
             "--start-app=\(app.packageName)",
-            "--no-vd-destroy-content"
+            "--no-vd-destroy-content",
+            "--window-width=\(winSize.width)",
+            "--window-height=\(winSize.height)"
         ]
-        if orientation == .landscape {
-            args.append("--capture-orientation=90")
-        }
         if !enableAudio { args.append("--no-audio") }
         if !enableClipboard { args.append("--no-clipboard-autosync") }
         if enableGamepads { args.append("--gamepad=uhid") }
 
         process.arguments = args
-        process.environment = Self.scrcpyEnvironment()
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
+        let env = Self.scrcpyEnvironment()
+        process.environment = env
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        process.standardOutput = outPipe
+        process.standardError = errPipe
+
+        // Sur Android 15/16 (LineageOS / Desktop Mode), un écran virtuel démarre parfois en mode
+        // freeform (fenêtre réduite centrée + relance de l'activité au clic). Dès que scrcpy crée
+        // l'écran virtuel `(id=N)`, on force son mode d'affichage en plein écran (1).
+        let adbPath = env["ADB"]
+        let appliedFullscreen = ManagedAtomicFlag()
+        let handleChunk: @Sendable (Data) -> Void = { data in
+            guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
+            guard let displayID = Self.extractVirtualDisplayID(from: text) else { return }
+            guard appliedFullscreen.setIfFalse(), let adb = adbPath else { return }
+            Task.detached {
+                _ = await ProcessRunner.run(
+                    executable: adb,
+                    arguments: ["-s", serial, "shell", "wm", "set-display-windowing-mode", "-d", "\(displayID)", "1"],
+                    timeout: 5
+                )
+            }
+        }
+        outPipe.fileHandleForReading.readabilityHandler = { handle in
+            handleChunk(handle.availableData)
+        }
+        errPipe.fileHandleForReading.readabilityHandler = { handle in
+            handleChunk(handle.availableData)
+        }
+
         let pkg = app.packageName
         process.terminationHandler = { _ in
+            outPipe.fileHandleForReading.readabilityHandler = nil
+            errPipe.fileHandleForReading.readabilityHandler = nil
             Task { @MainActor in
                 self.activeProcesses.removeValue(forKey: pkg)
                 onExit(pkg)
@@ -66,6 +100,7 @@ final class ScrcpyLauncher {
         scrcpyPath: String,
         serial: String,
         title: String,
+        screenProfile: ScreenProfile,
         orientation: ScreenOrientation,
         enableAudio: Bool,
         enableGamepads: Bool
@@ -76,17 +111,32 @@ final class ScrcpyLauncher {
             return
         }
 
+        let visibleFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let winSize = screenProfile.windowSize(for: orientation, visibleFrame: visibleFrame)
+
         let process = Process()
         process.executableURL = URL(fileURLWithPath: scrcpyPath)
-        var args = ["-s", serial, "--window-title=\(title) — mDROÏD"]
+        var args = [
+            "-s", serial,
+            "--window-title=\(title) — mDROÏD",
+            "--no-mouse-hover",
+            "--window-width=\(winSize.width)",
+            "--window-height=\(winSize.height)"
+        ]
         if orientation == .landscape { args.append("--display-orientation=90") }
         if !enableAudio { args.append("--no-audio") }
         if enableGamepads { args.append("--gamepad=uhid") }
         process.arguments = args
         process.environment = Self.scrcpyEnvironment()
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        process.standardOutput = outPipe
+        process.standardError = errPipe
+        outPipe.fileHandleForReading.readabilityHandler = { _ = $0.availableData }
+        errPipe.fileHandleForReading.readabilityHandler = { _ = $0.availableData }
         process.terminationHandler = { _ in
+            outPipe.fileHandleForReading.readabilityHandler = nil
+            errPipe.fileHandleForReading.readabilityHandler = nil
             Task { @MainActor in
                 self.activeProcesses.removeValue(forKey: key)
             }
@@ -144,5 +194,28 @@ final class ScrcpyLauncher {
             env["ADB"] = adb
         }
         return env
+    }
+
+    nonisolated private static func extractVirtualDisplayID(from text: String) -> Int? {
+        // Format scrcpy : "[server] INFO: New display: 1080x2424/420 (id=7)"
+        guard let range = text.range(of: "New display:") else { return nil }
+        let suffix = text[range.upperBound...]
+        guard let idRange = suffix.range(of: "(id=") else { return nil }
+        let after = suffix[idRange.upperBound...]
+        let digits = after.prefix(while: { $0.isNumber })
+        return Int(digits)
+    }
+}
+
+private final class ManagedAtomicFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    func setIfFalse() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if value { return false }
+        value = true
+        return true
     }
 }

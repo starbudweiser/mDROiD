@@ -66,7 +66,11 @@ final class AppState: ObservableObject {
     }
 
     var selectedScreenProfile: ScreenProfile {
-        ScreenProfile.presets.first(where: { $0.id == config.screenProfileID }) ?? ScreenProfile.presets[0]
+        ScreenProfile.presets.first(where: { $0.id == config.screenProfileID }) ?? ScreenProfile.presets[1]
+    }
+
+    var effectiveScreenProfile: ScreenProfile {
+        selectedScreenProfile.resolved(for: selectedTarget)
     }
 
     var filteredApps: [AndroidApp] {
@@ -132,6 +136,13 @@ final class AppState: ObservableObject {
         applyOrientationToActiveTarget()
     }
 
+    func setScreenProfile(_ id: String) {
+        guard config.screenProfileID != id else { return }
+        config.screenProfileID = id
+        saveConfig()
+        relaunchActiveAppWindows()
+    }
+
     func toggleOrientation() {
         setOrientation(config.orientation == .portrait ? .landscape : .portrait)
     }
@@ -144,23 +155,29 @@ final class AppState: ObservableObject {
             if let adb = EnvironmentService.shared.locate("adb", customPath: self.config.customAdbPath) {
                 _ = await self.adbClient.setOrientation(adbPath: adb, serial: target.serial, orientation: orientation)
             }
-            if let scrcpy = EnvironmentService.shared.locate("scrcpy", customPath: self.config.customScrcpyPath) {
-                let runningApps = self.apps.filter(\.isRunningWindow)
-                for app in runningApps {
-                    try? self.scrcpyLauncher.relaunchAppWindow(
-                        scrcpyPath: scrcpy,
-                        serial: target.serial,
-                        app: app,
-                        screenProfile: self.selectedScreenProfile,
-                        orientation: orientation,
-                        enableAudio: self.config.bridges.audioMic,
-                        enableClipboard: self.config.bridges.clipboard,
-                        enableGamepads: self.config.bridges.gamepads
-                    ) { [weak self] pkg in
-                        if let idx = self?.apps.firstIndex(where: { $0.packageName == pkg }) {
-                            self?.apps[idx].isRunningWindow = false
-                        }
-                    }
+            self.relaunchActiveAppWindows()
+        }
+    }
+
+    private func relaunchActiveAppWindows() {
+        guard !demoMode, let target = selectedTarget, target.status.isOnline else { return }
+        guard let scrcpy = EnvironmentService.shared.locate("scrcpy", customPath: config.customScrcpyPath) else { return }
+        let profile = effectiveScreenProfile
+        let orientation = config.orientation
+        let runningApps = apps.filter(\.isRunningWindow)
+        for app in runningApps {
+            try? scrcpyLauncher.relaunchAppWindow(
+                scrcpyPath: scrcpy,
+                serial: target.serial,
+                app: app,
+                screenProfile: profile,
+                orientation: orientation,
+                enableAudio: config.bridges.audioMic,
+                enableClipboard: config.bridges.clipboard,
+                enableGamepads: config.bridges.gamepads
+            ) { [weak self] pkg in
+                if let idx = self?.apps.firstIndex(where: { $0.packageName == pkg }) {
+                    self?.apps[idx].isRunningWindow = false
                 }
             }
         }
@@ -217,10 +234,16 @@ final class AppState: ObservableObject {
                 if dev.serial == "127.0.0.1:5555" {
                     if let idx = discovered.firstIndex(where: { $0.id == "qemu-mdroid" }) {
                         discovered[idx].status = dev.state == "device" ? .running : .offline
+                        if dev.state == "device", let metrics = await adbClient.displayMetrics(adbPath: adb, serial: dev.serial) {
+                            discovered[idx].screenWidth = metrics.width
+                            discovered[idx].screenHeight = metrics.height
+                            discovered[idx].screenDPI = metrics.dpi
+                        }
                     }
                     continue
                 }
                 let ver = dev.state == "device" ? await adbClient.androidVersion(adbPath: adb, serial: dev.serial) : dev.state
+                let metrics = dev.state == "device" ? await adbClient.displayMetrics(adbPath: adb, serial: dev.serial) : nil
                 let kind: TargetKind = dev.serial.contains(":") ? .wifiDevice : (dev.serial.hasPrefix("emulator-") ? .avd : .usbDevice)
                 discovered.append(AndroidTarget(
                     id: "adb-\(dev.serial)",
@@ -228,7 +251,10 @@ final class AppState: ObservableObject {
                     kind: kind,
                     serial: dev.serial,
                     osVersion: ver,
-                    status: dev.state == "device" ? .connected : .offline
+                    status: dev.state == "device" ? .connected : .offline,
+                    screenWidth: metrics?.width,
+                    screenHeight: metrics?.height,
+                    screenDPI: metrics?.dpi
                 ))
             }
         }
@@ -366,7 +392,7 @@ final class AppState: ObservableObject {
                 scrcpyPath: scrcpy,
                 serial: target.serial,
                 app: app,
-                screenProfile: selectedScreenProfile,
+                screenProfile: effectiveScreenProfile,
                 orientation: config.orientation,
                 enableAudio: config.bridges.audioMic,
                 enableClipboard: config.bridges.clipboard,
@@ -397,6 +423,7 @@ final class AppState: ObservableObject {
                 scrcpyPath: scrcpy,
                 serial: target.serial,
                 title: target.name,
+                screenProfile: effectiveScreenProfile,
                 orientation: config.orientation,
                 enableAudio: config.bridges.audioMic,
                 enableGamepads: config.bridges.gamepads
@@ -445,11 +472,15 @@ final class AppState: ObservableObject {
         )
 
         if createDockLauncher, let scrcpy = EnvironmentService.shared.locate("scrcpy", customPath: config.customScrcpyPath) {
+            let profile = effectiveScreenProfile
+            let visibleFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+            let winSize = profile.windowSize(for: config.orientation, visibleFrame: visibleFrame)
             _ = try? DockBridge.createLauncher(
                 for: devApp,
                 serial: target.serial,
                 scrcpyPath: scrcpy,
-                screenSpec: selectedScreenProfile.scrcpySpec(for: config.orientation)
+                screenSpec: profile.scrcpySpec(for: config.orientation),
+                windowSize: winSize
             )
             devApp.hasDockLauncher = true
         }
@@ -500,11 +531,15 @@ final class AppState: ObservableObject {
             return
         }
         do {
+            let profile = effectiveScreenProfile
+            let visibleFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+            let winSize = profile.windowSize(for: config.orientation, visibleFrame: visibleFrame)
             _ = try DockBridge.createLauncher(
                 for: app,
                 serial: target.serial,
                 scrcpyPath: scrcpy,
-                screenSpec: selectedScreenProfile.scrcpySpec(for: config.orientation)
+                screenSpec: profile.scrcpySpec(for: config.orientation),
+                windowSize: winSize
             )
             if let idx = apps.firstIndex(where: { $0.packageName == app.packageName }) {
                 apps[idx].hasDockLauncher = true

@@ -207,7 +207,7 @@ struct MainView: View {
 
     private var vmResourcesSection: some View {
         let profile = state.config.powerProfile
-        let screen = state.selectedScreenProfile
+        let screen = state.effectiveScreenProfile
         let dims = screen.dimensions(for: state.config.orientation)
         let vm = state.targets.first(where: { $0.id == "qemu-mdroid" })
         let ramGB = Double(vm?.memoryUsedMB ?? 0) / 1024.0

@@ -155,14 +155,22 @@ struct SettingsView: View {
                 settingsRow(L.t("settings.screen_profile")) {
                     Picker("", selection: Binding(
                         get: { state.config.screenProfileID },
-                        set: { state.config.screenProfileID = $0; state.saveConfig() }
+                        set: { state.setScreenProfile($0) }
                     )) {
                         ForEach(ScreenProfile.presets) { preset in
-                            Text("\(preset.name) (\(preset.width)×\(preset.height))").tag(preset.id)
+                            if preset.isDeviceNative {
+                                if let w = state.selectedTarget?.screenWidth, let h = state.selectedTarget?.screenHeight {
+                                    Text("\(L.t("settings.screen_profile.device")) (\(w)×\(h))").tag(preset.id)
+                                } else {
+                                    Text(L.t("settings.screen_profile.device")).tag(preset.id)
+                                }
+                            } else {
+                                Text("\(preset.name) (\(preset.width)×\(preset.height))").tag(preset.id)
+                            }
                         }
                     }
                     .labelsHidden()
-                    .frame(width: 220)
+                    .frame(width: 240)
                 }
                 Divider().background(Theme.sep)
                 settingsRow(L.t("settings.orientation")) {

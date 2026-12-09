@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 enum AppThemeMode: String, CaseIterable, Codable, Identifiable {
@@ -42,20 +43,67 @@ struct ScreenProfile: Codable, Equatable, Identifiable {
     let height: Int
     let dpi: Int
 
+    static let deviceAutoID = "device"
+
     static let presets: [ScreenProfile] = [
+        ScreenProfile(id: deviceAutoID, name: "device", width: 0, height: 0, dpi: 0),
         ScreenProfile(id: "pixel9", name: "Pixel 9", width: 1080, height: 2424, dpi: 420),
         ScreenProfile(id: "compact", name: "Compact", width: 720, height: 1600, dpi: 320),
         ScreenProfile(id: "tablet11", name: "Tablette 11\"", width: 1600, height: 2560, dpi: 320),
         ScreenProfile(id: "fold", name: "Pliable", width: 1840, height: 2208, dpi: 380)
     ]
 
+    var isDeviceNative: Bool { id == Self.deviceAutoID }
+
+    func resolved(for target: AndroidTarget?) -> ScreenProfile {
+        guard isDeviceNative else { return self }
+        if let w = target?.screenWidth, let h = target?.screenHeight, w > 0, h > 0 {
+            let d = (target?.screenDPI ?? 0) > 0 ? target!.screenDPI! : 420
+            return ScreenProfile(id: Self.deviceAutoID, name: target?.name ?? "Device", width: w, height: h, dpi: d)
+        }
+        return Self.presets[1]
+    }
+
     func dimensions(for orientation: ScreenOrientation) -> (width: Int, height: Int) {
-        orientation == .portrait ? (width, height) : (height, width)
+        let baseW = width > 0 ? width : 1080
+        let baseH = height > 0 ? height : 2424
+        return orientation == .portrait ? (baseW, baseH) : (baseH, baseW)
     }
 
     func scrcpySpec(for orientation: ScreenOrientation) -> String {
         let d = dimensions(for: orientation)
-        return "\(d.width)x\(d.height)/\(dpi)"
+        let effectiveDPI = dpi > 0 ? dpi : 420
+        return "\(d.width)x\(d.height)/\(effectiveDPI)"
+    }
+
+    /// Calcule la taille initiale de la fenêtre macOS (en points) adaptée à l'écran du device
+    /// tout en respectant strictement son ratio et la zone visible de l'écran macOS.
+    func windowSize(for orientation: ScreenOrientation, visibleFrame: NSRect) -> (width: Int, height: Int) {
+        let d = dimensions(for: orientation)
+        let effectiveDPI = Double(dpi > 0 ? dpi : 420)
+        // Taille logique en dp (160 dpi = 1x) pour une taille visuelle réaliste sur macOS
+        let scaleFromDPI = 160.0 / effectiveDPI
+        var w = Double(d.width) * scaleFromDPI
+        var h = Double(d.height) * scaleFromDPI
+
+        let maxW = max(320.0, visibleFrame.width * 0.84)
+        let maxH = max(320.0, (visibleFrame.height - 34.0) * 0.86)
+
+        // Garantir une taille minimale confortable si la densité est très élevée
+        let minLongEdge = 540.0
+        let longEdge = max(w, h)
+        if longEdge < minLongEdge {
+            let upScale = minLongEdge / longEdge
+            w *= upScale
+            h *= upScale
+        }
+
+        // Adapter uniformément à l'écran macOS sans déformer le ratio
+        let fitScale = min(1.0, maxW / w, maxH / h)
+        w *= fitScale
+        h *= fitScale
+
+        return (max(240, Int(w.rounded())), max(240, Int(h.rounded())))
     }
 }
 
@@ -98,6 +146,9 @@ struct AndroidTarget: Identifiable, Equatable, Codable {
     var memoryUsedMB: Int = 0
     var memoryTotalMB: Int = 4096
     var imagePath: String? = nil
+    var screenWidth: Int? = nil
+    var screenHeight: Int? = nil
+    var screenDPI: Int? = nil
 }
 
 struct AndroidApp: Identifiable, Equatable, Codable {
