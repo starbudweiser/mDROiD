@@ -47,6 +47,7 @@ final class ScrcpyLauncher {
         if enableGamepads { args.append("--gamepad=uhid") }
 
         process.arguments = args
+        process.environment = Self.scrcpyEnvironment()
         process.standardOutput = Pipe()
         process.standardError = Pipe()
         let pkg = app.packageName
@@ -82,6 +83,7 @@ final class ScrcpyLauncher {
         if !enableAudio { args.append("--no-audio") }
         if enableGamepads { args.append("--gamepad=uhid") }
         process.arguments = args
+        process.environment = Self.scrcpyEnvironment()
         process.standardOutput = Pipe()
         process.standardError = Pipe()
         process.terminationHandler = { _ in
@@ -126,5 +128,21 @@ final class ScrcpyLauncher {
             proc.terminate()
         }
         activeProcesses.removeAll()
+    }
+
+    private static func scrcpyEnvironment() -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let extraPaths = [
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            "\(home)/Library/Android/sdk/platform-tools"
+        ]
+        let existing = env["PATH"] ?? "/usr/bin:/bin"
+        env["PATH"] = (extraPaths + [existing]).joined(separator: ":")
+        if let adb = EnvironmentService.shared.locate("adb") {
+            env["ADB"] = adb
+        }
+        return env
     }
 }

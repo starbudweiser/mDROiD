@@ -25,6 +25,10 @@ final class VMManager {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: qemuPath)
 
+        let imageURL = URL(fileURLWithPath: imagePath)
+        let imageDir = imageURL.deletingLastPathComponent()
+        let dataDiskURL = imageDir.appendingPathComponent("vdb.qcow2")
+
         var args: [String] = [
             "-M", "virt,highmem=on",
             "-accel", "hvf",
@@ -41,7 +45,12 @@ final class VMManager {
             "-drive", "file=\(imagePath),if=virtio,cache=writethrough"
         ]
 
-        // UEFI firmware if bundled by Homebrew QEMU
+        if imageURL.lastPathComponent.lowercased() != "vdb.qcow2",
+           FileManager.default.fileExists(atPath: dataDiskURL.path) {
+            args.append(contentsOf: ["-drive", "file=\(dataDiskURL.path),if=virtio,cache=writethrough"])
+        }
+
+        // UEFI firmware bundled by Homebrew QEMU
         let firmwareCandidates = [
             "/opt/homebrew/share/qemu/edk2-aarch64-code.fd",
             "/usr/local/share/qemu/edk2-aarch64-code.fd"

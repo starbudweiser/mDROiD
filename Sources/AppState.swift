@@ -22,6 +22,9 @@ final class AppState: ObservableObject {
     @Published var showInstallSheet: Bool = false
     @Published var pendingAPKPath: String?
     @Published var isInstallingBrew: Bool = false
+    @Published var isDownloadingImage: Bool = false
+    @Published var isExtractingImage: Bool = false
+    @Published var imageDownloadProgress: Double = 0
     @Published var statusBanner: String?
     @Published var statusIsError: Bool = false
 
@@ -88,7 +91,7 @@ final class AppState: ObservableObject {
     }
 
     var isBusy: Bool {
-        isInstallingBrew || vmManager.isQemuRunning
+        isInstallingBrew || isDownloadingImage || vmManager.isQemuRunning
     }
 
     // MARK: - Persistence
@@ -187,7 +190,7 @@ final class AppState: ObservableObject {
             name: L.t("vm.default_name"),
             kind: .qemuVM,
             serial: "127.0.0.1:5555",
-            osVersion: img != nil ? "LineageOS 22 (ARM64)" : L.t("vm.no_image"),
+            osVersion: img != nil ? "LineageOS 23.2 (ARM64)" : L.t("vm.no_image"),
             status: vmStatus,
             cpuPercent: 0,
             memoryUsedMB: 0,
@@ -276,12 +279,27 @@ final class AppState: ObservableObject {
                     self?.updateTargetStatus(id: target.id, status: .stopped)
                 }
                 Task {
-                    try? await Task.sleep(nanoseconds: 2_500_000_000)
                     if let adb = EnvironmentService.shared.locate("adb", customPath: config.customAdbPath) {
-                        _ = await adbClient.connectLocalVM(adbPath: adb)
+                        var connected = false
+                        for _ in 0..<30 {
+                            guard vmManager.isQemuRunning else { return }
+                            try? await Task.sleep(nanoseconds: 2_000_000_000)
+                            _ = await adbClient.connectLocalVM(adbPath: adb)
+                            let devs = await adbClient.listDevices(adbPath: adb)
+                            if devs.contains(where: { $0.serial == "127.0.0.1:5555" && $0.state == "device" }) {
+                                connected = true
+                                break
+                            }
+                        }
+                        if connected {
+                            updateTargetStatus(id: target.id, status: .running)
+                            await refreshApps()
+                        } else if vmManager.isQemuRunning {
+                            updateTargetStatus(id: target.id, status: .running)
+                        }
+                    } else {
+                        updateTargetStatus(id: target.id, status: .running)
                     }
-                    updateTargetStatus(id: target.id, status: .running)
-                    await refreshApps()
                 }
             } catch {
                 updateTargetStatus(id: target.id, status: .stopped)
@@ -400,14 +418,17 @@ final class AppState: ObservableObject {
             return
         }
         let fileName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+        let beforePkgs = Set((await adbClient.listPackages(adbPath: adb, serial: target.serial, trackedDevApps: [])).map(\.packageName))
         let res = await adbClient.installAPK(adbPath: adb, serial: target.serial, apkPath: path)
         if !res.succeeded {
             showBanner(res.stderr.isEmpty ? res.stdout : res.stderr, isError: true)
             return
         }
 
+        let afterPkgs = await adbClient.listPackages(adbPath: adb, serial: target.serial, trackedDevApps: [])
+        let detectedPkg = afterPkgs.first(where: { !beforePkgs.contains($0.packageName) })?.packageName
         let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int64) ?? 0
-        let pkgGuess = "dev.local.\(fileName.lowercased().replacingOccurrences(of: "-", with: "_"))"
+        let pkgGuess = detectedPkg ?? "dev.local.\(fileName.lowercased().replacingOccurrences(of: "-", with: "_"))"
         var devApp = AndroidApp(
             name: fileName,
             packageName: pkgGuess,
@@ -548,6 +569,35 @@ final class AppState: ObservableObject {
                 refreshEnvironment()
             } else {
                 showBanner(res.stderr.isEmpty ? L.t("err.no_brew") : res.stderr, isError: true)
+            }
+        }
+    }
+
+    func downloadLineageImage() {
+        guard !isDownloadingImage else { return }
+        isDownloadingImage = true
+        isExtractingImage = false
+        imageDownloadProgress = 0
+        Task { [weak self] in
+            do {
+                let imgPath = try await EnvironmentService.shared.downloadLineageImage { fraction, extracting in
+                    Task { @MainActor in
+                        self?.imageDownloadProgress = fraction
+                        self?.isExtractingImage = extracting
+                    }
+                }
+                guard let self else { return }
+                self.config.vmImagePath = imgPath
+                self.saveConfig()
+                self.isDownloadingImage = false
+                self.isExtractingImage = false
+                self.refreshEnvironment()
+                self.showBanner(L.t("status.image_ready"), isError: false)
+            } catch {
+                guard let self else { return }
+                self.isDownloadingImage = false
+                self.isExtractingImage = false
+                self.showBanner(error.localizedDescription, isError: true)
             }
         }
     }

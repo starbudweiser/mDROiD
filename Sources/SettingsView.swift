@@ -125,10 +125,26 @@ struct SettingsView: View {
                 Divider().background(Theme.sep)
                 settingsRow(L.t("settings.vm_image")) {
                     HStack(spacing: 8) {
-                        Text(state.config.vmImagePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? L.t("vm.no_image"))
-                            .font(.system(size: 11.5, design: .monospaced))
-                            .foregroundStyle(Theme.text2)
-                            .lineLimit(1)
+                        Text(
+                            (state.config.vmImagePath ?? EnvironmentService.shared.resolveVMImage(customPath: nil))
+                                .map { URL(fileURLWithPath: $0).lastPathComponent } ?? L.t("vm.no_image")
+                        )
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .foregroundStyle(Theme.text2)
+                        .lineLimit(1)
+                        Button {
+                            state.downloadLineageImage()
+                        } label: {
+                            Text(
+                                state.isExtractingImage
+                                    ? L.t("btn.extracting_image")
+                                    : (state.isDownloadingImage
+                                        ? L.t("btn.downloading_image", Int(state.imageDownloadProgress * 100))
+                                        : L.t("btn.download_image"))
+                            )
+                        }
+                        .buttonStyle(SmallCapsuleButtonStyle())
+                        .disabled(state.isDownloadingImage)
                         Button(L.t("btn.choose_image")) { browseVMImage() }
                             .buttonStyle(SmallCapsuleButtonStyle())
                     }

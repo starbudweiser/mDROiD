@@ -52,7 +52,59 @@ final class EnvironmentService {
         guard let items = try? fm.contentsOfDirectory(at: Paths.imagesDirectory, includingPropertiesForKeys: nil) else {
             return nil
         }
-        return items.first { exts.contains($0.pathExtension.lowercased()) }?.path
+        let candidates = items.filter { exts.contains($0.pathExtension.lowercased()) }
+        if let vda = candidates.first(where: { $0.lastPathComponent.lowercased() == "vda.qcow2" }) {
+            return vda.path
+        }
+        if let primary = candidates.first(where: { !$0.lastPathComponent.lowercased().hasPrefix("vdb.") }) {
+            return primary.path
+        }
+        return candidates.first?.path
+    }
+
+    static let lineageImageURL = URL(string: "https://huggingface.co/datasets/Anassk/abox-android/resolve/main/abox-android-20261007.tar")!
+
+    func downloadLineageImage(
+        onProgress: @escaping @Sendable (Double, Bool) -> Void
+    ) async throws -> String {
+        let fm = FileManager.default
+        try fm.createDirectory(at: Paths.imagesDirectory, withIntermediateDirectories: true)
+        let tarURL = Paths.imagesDirectory.appendingPathComponent("abox-android.tar")
+        try? fm.removeItem(at: tarURL)
+
+        let delegate = ImageDownloadDelegate { fraction in
+            onProgress(fraction, false)
+        }
+        let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+
+        let tempURL: URL = try await withCheckedThrowingContinuation { cont in
+            delegate.completion = { result in
+                cont.resume(with: result)
+            }
+            let task = session.downloadTask(with: Self.lineageImageURL)
+            task.resume()
+        }
+
+        try? fm.removeItem(at: tarURL)
+        try fm.moveItem(at: tempURL, to: tarURL)
+
+        onProgress(1.0, true)
+        let extract = await ProcessRunner.run(
+            executable: "/usr/bin/tar",
+            arguments: ["-xf", tarURL.path, "-C", Paths.imagesDirectory.path],
+            timeout: 300
+        )
+        try? fm.removeItem(at: tarURL)
+
+        guard extract.succeeded, let imagePath = resolveVMImage(customPath: nil) else {
+            throw NSError(
+                domain: "mDROID.ImageDownload",
+                code: Int(extract.exitCode),
+                userInfo: [NSLocalizedDescriptionKey: extract.stderr.isEmpty ? L.t("err.image_download") : extract.stderr]
+            )
+        }
+        return imagePath
     }
 
     func discoverAVDs() -> [String] {
@@ -79,5 +131,46 @@ final class EnvironmentService {
             arguments: ["install"] + formulas,
             timeout: 600
         )
+    }
+}
+
+private final class ImageDownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    let onProgress: @Sendable (Double) -> Void
+    var completion: ((Result<URL, Error>) -> Void)?
+    private var completed = false
+
+    init(onProgress: @escaping @Sendable (Double) -> Void) {
+        self.onProgress = onProgress
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64,
+        totalBytesExpectedToWrite: Int64
+    ) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        let fraction = min(1.0, max(0.0, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)))
+        onProgress(fraction)
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        guard !completed else { return }
+        let tempCopy = FileManager.default.temporaryDirectory.appendingPathComponent("mdroid-\(UUID().uuidString).tar")
+        do {
+            try FileManager.default.copyItem(at: location, to: tempCopy)
+            completed = true
+            completion?(.success(tempCopy))
+        } catch {
+            completed = true
+            completion?(.failure(error))
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let error, !completed else { return }
+        completed = true
+        completion?(.failure(error))
     }
 }

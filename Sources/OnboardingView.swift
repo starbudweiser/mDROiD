@@ -70,6 +70,33 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
                 .disabled(state.isInstallingBrew)
 
+                if state.tools.first(where: { $0.id == "image" })?.isInstalled != true {
+                    Button {
+                        state.downloadLineageImage()
+                    } label: {
+                        HStack(spacing: 8) {
+                            if state.isDownloadingImage {
+                                ProgressView()
+                                    .controlSize(.small)
+                            }
+                            Text(
+                                state.isExtractingImage
+                                    ? L.t("btn.extracting_image")
+                                    : (state.isDownloadingImage
+                                        ? L.t("btn.downloading_image", Int(state.imageDownloadProgress * 100))
+                                        : L.t("btn.download_image"))
+                            )
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(height: 36)
+                        .background(Capsule().fill(Theme.fill))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(state.isDownloadingImage)
+                }
+
                 Button {
                     state.showOnboarding = false
                 } label: {

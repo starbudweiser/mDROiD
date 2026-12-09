@@ -64,6 +64,9 @@ enum L {
             "btn.cancel": "Annuler",
             "btn.choose_apk": "Choisir un fichier .APK…",
             "btn.choose_image": "Importer une image…",
+            "btn.download_image": "Télécharger LineageOS…",
+            "btn.downloading_image": "Téléchargement %d %%",
+            "btn.extracting_image": "Extraction…",
             "btn.refresh": "Actualiser",
             "btn.uninstall": "Désinstaller",
             "btn.clear_data": "Effacer les données",
@@ -99,7 +102,7 @@ enum L {
             "dep.adb.sub": "Pont ADB et Logcat",
             "dep.scrcpy.sub": "Flux vidéo et fenêtres dédiées",
             "dep.image.title": "Image Android ARM64",
-            "dep.image.sub": "LineageOS 22 (ou AVD / USB)",
+            "dep.image.sub": "LineageOS 23.2 (ou AVD / USB)",
             // Feuille Installer APK
             "sheet.apk.title": "Installer une application Android",
             "sheet.apk.subtitle": "Installe un fichier .APK sur la cible active et crée, si vous le souhaitez, son lanceur natif macOS.",
@@ -174,7 +177,9 @@ enum L {
             "err.no_image": "Aucune image Android ARM64 sélectionnée. Importez une image .img ou .qcow2 dans les réglages.",
             "status.apk_installed": "APK installé : %@",
             "status.screenshot_saved": "Capture enregistrée : %@",
-            "status.dock_created": "Lanceur créé dans ~/Applications/mDROÏD Apps"
+            "status.dock_created": "Lanceur créé dans ~/Applications/mDROÏD Apps",
+            "status.image_ready": "Image LineageOS ARM64 prête",
+            "err.image_download": "Impossible de télécharger l'image LineageOS ARM64."
         ],
         .en: [
             "sec.targets": "ANDROID TARGETS",
@@ -213,6 +218,9 @@ enum L {
             "btn.cancel": "Cancel",
             "btn.choose_apk": "Choose .APK file…",
             "btn.choose_image": "Import image…",
+            "btn.download_image": "Download LineageOS…",
+            "btn.downloading_image": "Downloading %d%%",
+            "btn.extracting_image": "Extracting…",
             "btn.refresh": "Refresh",
             "btn.uninstall": "Uninstall",
             "btn.clear_data": "Clear data",
@@ -244,7 +252,7 @@ enum L {
             "dep.adb.sub": "ADB bridge and Logcat",
             "dep.scrcpy.sub": "Video stream and app windows",
             "dep.image.title": "Android ARM64 Image",
-            "dep.image.sub": "LineageOS 22 (or AVD / USB)",
+            "dep.image.sub": "LineageOS 23.2 (or AVD / USB)",
             "sheet.apk.title": "Install an Android application",
             "sheet.apk.subtitle": "Installs an .APK on the active target and optionally creates its native macOS launcher.",
             "sheet.apk.drop": "Drop an .APK file here or click to browse",
@@ -313,7 +321,9 @@ enum L {
             "err.no_image": "No Android ARM64 image selected. Import an .img or .qcow2 file in Settings.",
             "status.apk_installed": "APK installed: %@",
             "status.screenshot_saved": "Screenshot saved: %@",
-            "status.dock_created": "Launcher created in ~/Applications/mDROÏD Apps"
+            "status.dock_created": "Launcher created in ~/Applications/mDROÏD Apps",
+            "status.image_ready": "LineageOS ARM64 image ready",
+            "err.image_download": "Failed to download the LineageOS ARM64 image."
         ],
         .es: [
             "sec.targets": "DESTINOS ANDROID",
@@ -352,6 +362,9 @@ enum L {
             "btn.cancel": "Cancelar",
             "btn.choose_apk": "Elegir archivo .APK…",
             "btn.choose_image": "Importar imagen…",
+            "btn.download_image": "Descargar LineageOS…",
+            "btn.downloading_image": "Descargando %d %%",
+            "btn.extracting_image": "Extrayendo…",
             "btn.refresh": "Actualizar",
             "btn.uninstall": "Desinstalar",
             "btn.clear_data": "Borrar datos",
@@ -383,7 +396,7 @@ enum L {
             "dep.adb.sub": "Puente ADB y Logcat",
             "dep.scrcpy.sub": "Vídeo y ventanas dedicadas",
             "dep.image.title": "Imagen Android ARM64",
-            "dep.image.sub": "LineageOS 22 (o AVD / USB)",
+            "dep.image.sub": "LineageOS 23.2 (o AVD / USB)",
             "sheet.apk.title": "Instalar una aplicación Android",
             "sheet.apk.subtitle": "Instala un archivo .APK en el destino activo y crea opcionalmente su lanzador macOS.",
             "sheet.apk.drop": "Arrastre un archivo .APK aquí o haga clic para seleccionarlo",
@@ -452,7 +465,9 @@ enum L {
             "err.no_image": "No hay imagen Android ARM64 seleccionada. Importe un archivo .img o .qcow2 en Ajustes.",
             "status.apk_installed": "APK instalado: %@",
             "status.screenshot_saved": "Captura guardada: %@",
-            "status.dock_created": "Lanzador creado en ~/Applications/mDROÏD Apps"
+            "status.dock_created": "Lanzador creado en ~/Applications/mDROÏD Apps",
+            "status.image_ready": "Imagen LineageOS ARM64 lista",
+            "err.image_download": "No se pudo descargar la imagen LineageOS ARM64."
         ],
         .it: [
             "sec.targets": "DESTINAZIONI ANDROID",
@@ -491,6 +506,9 @@ enum L {
             "btn.cancel": "Annulla",
             "btn.choose_apk": "Scegli file .APK…",
             "btn.choose_image": "Importa immagine…",
+            "btn.download_image": "Scarica LineageOS…",
+            "btn.downloading_image": "Download %d %%",
+            "btn.extracting_image": "Estrazione…",
             "btn.refresh": "Aggiorna",
             "btn.uninstall": "Disinstalla",
             "btn.clear_data": "Cancella dati",
@@ -522,7 +540,7 @@ enum L {
             "dep.adb.sub": "Bridge ADB e Logcat",
             "dep.scrcpy.sub": "Streaming video e finestre dedicate",
             "dep.image.title": "Immagine Android ARM64",
-            "dep.image.sub": "LineageOS 22 (o AVD / USB)",
+            "dep.image.sub": "LineageOS 23.2 (o AVD / USB)",
             "sheet.apk.title": "Installa un'applicazione Android",
             "sheet.apk.subtitle": "Installa un file .APK sulla destinazione attiva e crea opzionalmente il launcher macOS.",
             "sheet.apk.drop": "Trascina qui un file .APK o fai clic per sceglierlo",
@@ -591,7 +609,9 @@ enum L {
             "err.no_image": "Nessuna immagine Android ARM64 selezionata. Importa un file .img o .qcow2 in Impostazioni.",
             "status.apk_installed": "APK installato: %@",
             "status.screenshot_saved": "Cattura salvata: %@",
-            "status.dock_created": "Launcher creato in ~/Applications/mDROÏD Apps"
+            "status.dock_created": "Launcher creato in ~/Applications/mDROÏD Apps",
+            "status.image_ready": "Immagine LineageOS ARM64 pronta",
+            "err.image_download": "Impossibile scaricare l'immagine LineageOS ARM64."
         ]
     ]
 }
