@@ -30,7 +30,7 @@ enum AboutWindow {
             .foregroundColor: color,
             .paragraphStyle: paragraph
         ])
-        let target = "mDROÎD" as NSString
+        let target = "mDROÏD" as NSString
         let nsStr = str as NSString
         var searchRange = NSRange(location: 0, length: nsStr.length)
         while true {
@@ -82,7 +82,7 @@ enum AboutWindow {
 
         let views: [NSView] = [
             icon,
-            label("mDROÎD", size: 17, bold: true),
+            label("mDROÏD", size: 17, bold: true),
             label(L.t("about.version", version, build), secondary: true),
             label(L.t("about.tagline")),
             label(L.t("about.authors"), bold: true),

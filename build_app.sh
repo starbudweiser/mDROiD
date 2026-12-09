@@ -1,14 +1,14 @@
 #!/bin/zsh
-# Construit « mDROÎD.app », la signe (Developer ID via DEV/_TOOLS/sign_app.sh) et l'installe dans
+# Construit « mDROÏD.app », la signe (Developer ID via DEV/_TOOLS/sign_app.sh) et l'installe dans
 # ~/Applications/Applications Personnelles.
-# DEV=1 : édition de développement « mDROÎD Dev.app » (identifiant fr.stephan.mdroid.dev), jamais installée.
+# DEV=1 : édition de développement « mDROÏD Dev.app » (identifiant fr.stephan.mdroid.dev), jamais installée.
 # NO_INSTALL=1 : ne pas installer ; NO_OPEN=1 : ne pas lancer.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="mDROÎD.app"
+APP="mDROÏD.app"
 if [ -n "${DEV:-}" ]; then
-  APP="mDROÎD Dev.app"
+  APP="mDROÏD Dev.app"
   NO_INSTALL=1
 fi
 DEST="${INSTALL_DIR:-$HOME/Applications/Applications Personnelles}"
@@ -28,8 +28,8 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [ -n "${DEV:-}" ]; then
   /usr/libexec/PlistBuddy \
     -c "Set :CFBundleIdentifier fr.stephan.mdroid.dev" \
-    -c "Set :CFBundleName mDROÎD Dev" \
-    -c "Set :CFBundleDisplayName mDROÎD Dev" \
+    -c "Set :CFBundleName mDROÏD Dev" \
+    -c "Set :CFBundleDisplayName mDROÏD Dev" \
     "$APP/Contents/Info.plist"
 fi
 

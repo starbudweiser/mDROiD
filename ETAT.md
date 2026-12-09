@@ -1,10 +1,10 @@
-# mDROÎD — Plan d'architecture et état d'avancement
+# mDROÏD — Plan d'architecture et état d'avancement
 
 ## 1. Objectif
 Application macOS native en Swift (SwiftUI + AppKit), inspirée de MacSubsystemForAndroid (MAS), dédiée au développement et au test d'applications Android sur Apple Silicon :
 - Sous-système Android ARM64 headless via QEMU + Apple Hypervisor.framework (HVF) avec image LineageOS ARM64 (hors Google Play).
 - Mode hybride : détection automatique des émulateurs Android SDK (AVD) et des téléphones physiques branchés en USB/Wi-Fi via `adb`.
-- Fenêtres natives indépendantes par application Android via `scrcpy --new-display` (avec lanceurs `.app` générés pour le Dock dans `~/Applications/mDROÎD Apps`).
+- Fenêtres natives indépendantes par application Android via `scrcpy --new-display` (avec lanceurs `.app` générés pour le Dock dans `~/Applications/mDROÏD Apps`).
 - Outils développeur intégrés : installation/réinstallation `.APK` par glisser-déposer, surveillance de fichier `.APK` (auto-réinstallation après recompilation Gradle), console Logcat filtrée par paquet et niveau, capture d'écran, profils d'écran/DPI, passerelles macOS (notifications, presse-papiers, manettes, audio/micro).
 
 ## 2. Choix validés
@@ -17,7 +17,7 @@ Application macOS native en Swift (SwiftUI + AppKit), inspirée de MacSubsystemF
 
 ## 3. Architecture Swift (Package SPM)
 ```
-mDROÎD/
+mDROÏD/
 ├── Package.swift
 ├── Sources/
 │   ├── mDROiDApp.swift          # Point d'entrée NSApplication / AppDelegate, fenêtre Flat Mat, présence Dock + barre de menus
@@ -29,7 +29,7 @@ mDROÎD/
 │   ├── VMManager.swift          # Pilotage QEMU ARM64 (HVF), profils d'énergie, métriques CPU/RAM, démarrage/arrêt/redémarrage
 │   ├── ADBClient.swift          # Découverte cibles (`adb devices -l`), liste paquets, install/reinstall APK, capture, Logcat streaming
 │   ├── ScrcpyLauncher.swift     # Lancement de fenêtres dédiées par app (`scrcpy --new-display --start-app=`), gestion des processus actifs
-│   ├── DockBridge.swift         # Extraction icône APK/paquet + génération de mini-lanceurs `.app` dans ~/Applications/mDROÎD Apps
+│   ├── DockBridge.swift         # Extraction icône APK/paquet + génération de mini-lanceurs `.app` dans ~/Applications/mDROÏD Apps
 │   ├── APKWatcher.swift         # Surveillance FSEvents/DispatchSource d'un .APK pour réinstallation automatique au build
 │   ├── MacBridges.swift         # Passerelles macOS : notifications (UNUserNotificationCenter), presse-papiers, manettes (GCController), audio/micro
 │   ├── AppState.swift           # ObservableObject central reliant les services à l'UI
@@ -69,6 +69,6 @@ mDROÎD/
 - [x] Étape 5 : Création icône d'appli + icône de dossier bleu nuit (+ ajout iCONIQ « MES APPLICATIONS »)
 - [x] Étape 6 : Développement Swift complet (cœur VM/ADB/scrcpy/DockBridge/Watcher + UI Flat Mat + 4 langues + Updater + About)
 - [x] Étape 7 : Build `.dev`, tests unitaires & essais visuels (captures comparées à la maquette dans les deux thèmes)
-- [x] Étape 8 : Installation locale (`build_all.sh mDROÎD`)
+- [x] Étape 8 : Installation locale (`build_all.sh mDROÏD`)
 - [x] Étape 9 : Documentation complète (README, guides Markdown et PDF)
 - [x] Étape 10 : Validation finale (« on notarise et pousse ? »)

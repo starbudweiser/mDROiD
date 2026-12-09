@@ -45,7 +45,7 @@ enum DockBridge {
         // Script lanceur
         let execURL = macOSDir.appendingPathComponent("launch")
         let escapedScrcpy = scrcpyPath.replacingOccurrences(of: "\"", with: "\\\"")
-        let escapedTitle = "\(app.name) — mDROÎD".replacingOccurrences(of: "\"", with: "\\\"")
+        let escapedTitle = "\(app.name) — mDROÏD".replacingOccurrences(of: "\"", with: "\\\"")
         let script = """
         #!/bin/zsh
         export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"

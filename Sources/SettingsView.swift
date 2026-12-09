@@ -152,10 +152,10 @@ struct SettingsView: View {
                 settingsRow(L.t("settings.orientation")) {
                     HStack(spacing: 2) {
                         segBtn(L.t("settings.orientation.portrait"), active: state.config.orientation == .portrait) {
-                            state.config.orientation = .portrait; state.saveConfig()
+                            state.setOrientation(.portrait)
                         }
                         segBtn(L.t("settings.orientation.landscape"), active: state.config.orientation == .landscape) {
-                            state.config.orientation = .landscape; state.saveConfig()
+                            state.setOrientation(.landscape)
                         }
                     }
                     .padding(2)

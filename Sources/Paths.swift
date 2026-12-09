@@ -7,7 +7,7 @@ enum Paths {
 
     static var appSupportDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let folderName = isDev ? "mDROÎD Dev" : "mDROÎD"
+        let folderName = isDev ? "mDROÏD Dev" : "mDROÏD"
         let url = base.appendingPathComponent(folderName, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
@@ -27,7 +27,7 @@ enum Paths {
 
     static var dockLaunchersDirectory: URL {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let folderName = isDev ? "mDROÎD Dev Apps" : "mDROÎD Apps"
+        let folderName = isDev ? "mDROÏD Dev Apps" : "mDROÏD Apps"
         let url = home
             .appendingPathComponent("Applications", isDirectory: true)
             .appendingPathComponent(folderName, isDirectory: true)

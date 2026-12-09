@@ -1,10 +1,10 @@
-# mDROÎD — Guide utilisateur
+# mDROÏD — Guide utilisateur
 
 Version 1.0.0 · Collection DESKTOP MAC TOOLKIT · Starbudweiser & Gemini (Google)
 
 ## 1. Présentation
 
-mDROÎD exécute et pilote vos applications Android sur Mac Apple Silicon dans des fenêtres macOS indépendantes, sans nécessiter Google Play Services ni compte Google. L'application gère trois types de cibles Android depuis une seule interface :
+mDROÏD exécute et pilote vos applications Android sur Mac Apple Silicon dans des fenêtres macOS indépendantes, sans nécessiter Google Play Services ni compte Google. L'application gère trois types de cibles Android depuis une seule interface :
 
 1. **Sous-système QEMU (Apple HVF) :** une machine virtuelle Android ARM64 headless démarrée localement avec accélération matérielle Hypervisor.framework.
 2. **Émulateurs Android SDK (AVD) :** les appareils virtuels existants dans `~/.android/avd`.
@@ -12,7 +12,7 @@ mDROÎD exécute et pilote vos applications Android sur Mac Apple Silicon dans d
 
 ## 2. Premier lancement
 
-À la première ouverture, mDROÎD vérifie la présence des outils requis :
+À la première ouverture, mDROÏD vérifie la présence des outils requis :
 
 - `qemu-system-aarch64` (virtualisation ARM64 via Apple HVF)
 - `adb` (`android-platform-tools`, pont de commandes et Logcat)
@@ -25,8 +25,8 @@ Si Homebrew est présent, le bouton **Installer les outils via Homebrew** instal
 
 1. Glissez-déposez un fichier `.APK` n'importe où dans la fenêtre, ou cliquez sur **+ Installer un APK…** en bas de la barre latérale.
 2. Choisissez les options souhaitées dans la feuille d'installation :
-   - **Créer un lanceur macOS (Dock) :** génère un paquet `<Nom>.app` dans `~/Applications/mDROÎD Apps` pour lancer l'application depuis le Dock ou Spotlight.
-   - **Réinstallation automatique au build :** surveille le fichier `.APK` (par exemple `app/build/outputs/apk/debug/app-debug.apk`). À chaque recompilation, mDROÎD réinstalle automatiquement le nouvel APK sur la cible active.
+   - **Créer un lanceur macOS (Dock) :** génère un paquet `<Nom>.app` dans `~/Applications/mDROÏD Apps` pour lancer l'application depuis le Dock ou Spotlight.
+   - **Réinstallation automatique au build :** surveille le fichier `.APK` (par exemple `app/build/outputs/apk/debug/app-debug.apk`). À chaque recompilation, mDROÏD réinstalle automatiquement le nouvel APK sur la cible active.
    - **Filtrer Logcat après installation :** sélectionne le paquet dans le panneau Logcat inférieur.
 3. Cliquez sur **Ouvrir** dans la liste pour afficher l'application dans sa fenêtre dédiée.
 
@@ -34,7 +34,7 @@ Si Homebrew est présent, le bouton **Installer les outils via Homebrew** instal
 
 - Le panneau **Logcat** en bas de la carte principale affiche les journaux en temps réel de l'application sélectionnée.
 - Filtrez l'affichage par niveau minimal : `V` (Verbose), `D` (Debug), `I` (Info), `W` (Avertissement) ou `E` (Erreur).
-- Le bouton **Capture** dans la barre supérieure enregistre une capture PNG de la cible active dans `~/Library/Application Support/mDROÎD/Captures` et la révèle dans le Finder.
+- Le bouton **Capture** dans la barre supérieure enregistre une capture PNG de la cible active dans `~/Library/Application Support/mDROÏD/Captures` et la révèle dans le Finder.
 
 ## 5. Réglages et présence macOS
 

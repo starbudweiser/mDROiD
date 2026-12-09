@@ -99,7 +99,7 @@ extension View {
     }
 }
 
-/// Règle Socle « Nom de l'appli » : seule la lettre minuscule « m » de mDROÎD prend la couleur de marque.
+/// Règle Socle « Nom de l'appli » : seule la lettre minuscule « m » de mDROÏD prend la couleur de marque.
 struct BrandedText: View {
     let text: String
     let size: CGFloat
@@ -118,7 +118,7 @@ struct BrandedText: View {
 
     private var attributed: AttributedString {
         var result = AttributedString(text)
-        let target = "mDROÎD"
+        let target = "mDROÏD"
         var searchStart = result.startIndex
         while let range = result[searchStart...].range(of: target) {
             let mEnd = result.index(afterCharacter: range.lowerBound)

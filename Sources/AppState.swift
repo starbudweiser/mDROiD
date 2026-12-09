@@ -122,9 +122,45 @@ final class AppState: ObservableObject {
         saveConfig()
     }
 
-    func toggleOrientation() {
-        config.orientation = config.orientation == .portrait ? .landscape : .portrait
+    func setOrientation(_ orientation: ScreenOrientation) {
+        guard config.orientation != orientation else { return }
+        config.orientation = orientation
         saveConfig()
+        applyOrientationToActiveTarget()
+    }
+
+    func toggleOrientation() {
+        setOrientation(config.orientation == .portrait ? .landscape : .portrait)
+    }
+
+    private func applyOrientationToActiveTarget() {
+        guard !demoMode, let target = selectedTarget, target.status.isOnline else { return }
+        let orientation = config.orientation
+        Task { [weak self] in
+            guard let self else { return }
+            if let adb = EnvironmentService.shared.locate("adb", customPath: self.config.customAdbPath) {
+                _ = await self.adbClient.setOrientation(adbPath: adb, serial: target.serial, orientation: orientation)
+            }
+            if let scrcpy = EnvironmentService.shared.locate("scrcpy", customPath: self.config.customScrcpyPath) {
+                let runningApps = self.apps.filter(\.isRunningWindow)
+                for app in runningApps {
+                    try? self.scrcpyLauncher.relaunchAppWindow(
+                        scrcpyPath: scrcpy,
+                        serial: target.serial,
+                        app: app,
+                        screenProfile: self.selectedScreenProfile,
+                        orientation: orientation,
+                        enableAudio: self.config.bridges.audioMic,
+                        enableClipboard: self.config.bridges.clipboard,
+                        enableGamepads: self.config.bridges.gamepads
+                    ) { [weak self] pkg in
+                        if let idx = self?.apps.firstIndex(where: { $0.packageName == pkg }) {
+                            self?.apps[idx].isRunningWindow = false
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - Environment & Discovery
@@ -343,6 +379,7 @@ final class AppState: ObservableObject {
                 scrcpyPath: scrcpy,
                 serial: target.serial,
                 title: target.name,
+                orientation: config.orientation,
                 enableAudio: config.bridges.audioMic,
                 enableGamepads: config.bridges.gamepads
             )
@@ -407,7 +444,7 @@ final class AppState: ObservableObject {
 
         showBanner(L.t("status.apk_installed", fileName), isError: false)
         if config.bridges.notifications {
-            macBridges.postNotification(title: "mDROÎD", body: L.t("status.apk_installed", fileName))
+            macBridges.postNotification(title: "mDROÏD", body: L.t("status.apk_installed", fileName))
         }
         await refreshApps()
         if openLogcat {

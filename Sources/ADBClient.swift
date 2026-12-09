@@ -108,6 +108,22 @@ final class ADBClient {
         )
     }
 
+    /// Applique l'orientation portrait (0) ou paysage (1) sur la cible Android via ADB.
+    func setOrientation(adbPath: String, serial: String, orientation: ScreenOrientation) async -> Bool {
+        let disableAuto = await ProcessRunner.run(
+            executable: adbPath,
+            arguments: ["-s", serial, "shell", "settings", "put", "system", "accelerometer_rotation", "0"],
+            timeout: 8
+        )
+        let rotationValue = orientation == .portrait ? "0" : "1"
+        let applyRot = await ProcessRunner.run(
+            executable: adbPath,
+            arguments: ["-s", serial, "shell", "settings", "put", "system", "user_rotation", rotationValue],
+            timeout: 8
+        )
+        return disableAuto.succeeded && applyRot.succeeded
+    }
+
     func takeScreenshot(adbPath: String, serial: String, outputURL: URL) async -> Bool {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: adbPath)

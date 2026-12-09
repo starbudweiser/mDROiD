@@ -1,27 +1,27 @@
-# mDROÎD
+# mDROÏD
 
 Sous-système Android natif sur Apple Silicon pour développer et tester vos applications Android dans des fenêtres macOS dédiées.
 
 ## About
 
-mDROÎD is a native macOS application (SwiftUI + AppKit) designed for Apple Silicon Macs to run and test Android applications in dedicated macOS windows, without Google Play Services. It is part of the DESKTOP MAC TOOLKIT collection.
+mDROÏD is a native macOS application (SwiftUI + AppKit) designed for Apple Silicon Macs to run and test Android applications in dedicated macOS windows, without Google Play Services. It is part of the DESKTOP MAC TOOLKIT collection.
 
 - **Authors:** Starbudweiser & Gemini (Google)
 - **License:** MIT License. © 2026 Starbudweiser.
 - **Disclaimer:** Provided as is, without warranty.
 - **Origin:** Inspired by MacSubsystemForAndroid, unaffiliated with its authors.
-- **In-app details:** Open `mDROÎD > About mDROÎD` from the menu bar.
+- **In-app details:** Open `mDROÏD > About mDROÏD` from the menu bar.
 
 ## Fonctionnalités
 
 - **Moteur hybride :** lance un sous-système Android ARM64 headless via QEMU et Apple Hypervisor.framework (`hvf`), et détecte aussi vos émulateurs Android SDK (AVD) ainsi que vos téléphones physiques branchés en USB ou Wi-Fi via `adb`.
 - **Fenêtres macOS dédiées :** chaque application Android s'ouvre dans sa propre fenêtre via `scrcpy --new-display` selon le profil d'écran choisi (Pixel 9, Compact, Tablette 11", Pliable) et son orientation (Portrait ou Paysage).
-- **Lanceurs Dock natifs :** génération automatique d'un paquet `.app` dans `~/Applications/mDROÎD Apps` pour épingler une application Android dans le Dock ou la lancer depuis Spotlight.
+- **Lanceurs Dock natifs :** génération automatique d'un paquet `.app` dans `~/Applications/mDROÏD Apps` pour épingler une application Android dans le Dock ou la lancer depuis Spotlight.
 - **Outils développeur :**
   - Installation et réinstallation d'APK par glisser-déposer (`adb install -r -d`).
   - Surveillance d'un fichier `.APK` (auto-réinstallation dès qu'une nouvelle compilation Gradle modifie le fichier).
   - Console Logcat en direct filtrée par paquet et par niveau (`V`, `D`, `I`, `W`, `E`), avec copie et nettoyage rapides.
-  - Capture d'écran en un clic enregistrée dans `~/Library/Application Support/mDROÎD/Captures`.
+  - Capture d'écran en un clic enregistrée dans `~/Library/Application Support/mDROÏD/Captures`.
 - **Passerelles macOS :** notifications système, presse-papiers partagé, détection de manettes de jeu (jusqu'à 8) et routage audio/micro.
 - **Interface Flat Mat Design :** thème sombre et thème clair sable, présence configurable (Dock, barre de menus ou les deux), quatre langues (`fr`, `en`, `es`, `it`), mise à jour automatique signée Developer ID.
 

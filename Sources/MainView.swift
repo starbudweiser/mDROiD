@@ -69,7 +69,7 @@ struct MainView: View {
             // Rangée du haut (46 px) : laisse la place aux boutons de fenêtre à gauche (74 px)
             HStack(spacing: 8) {
                 Spacer().frame(width: 72)
-                BrandedText("mDROÎD", size: 14, weight: .bold)
+                BrandedText("mDROÏD", size: 14, weight: .bold)
                     .foregroundStyle(Theme.text)
                 Spacer()
                 Button {
@@ -229,6 +229,13 @@ struct MainView: View {
                 kvRow(L.t("vm.screen"), "\(dims.width)×\(dims.height) · \(screen.dpi) dpi")
 
                 HStack(spacing: 2) {
+                    orientationSegButton(.portrait, icon: "iphone", label: L.t("settings.orientation.portrait"))
+                    orientationSegButton(.landscape, icon: "iphone.landscape", label: L.t("settings.orientation.landscape"))
+                }
+                .padding(2)
+                .background(Capsule().fill(Theme.fill))
+
+                HStack(spacing: 2) {
                     ForEach(PowerProfile.allCases) { p in
                         let active = state.config.powerProfile == p
                         Button {
@@ -283,6 +290,25 @@ struct MainView: View {
                 }
             }
         }
+    }
+
+    private func orientationSegButton(_ orientation: ScreenOrientation, icon: String, label: String) -> some View {
+        let active = state.config.orientation == orientation
+        return Button {
+            state.setOrientation(orientation)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text(label)
+                    .font(.system(size: 11, weight: active ? .semibold : .medium))
+            }
+            .foregroundStyle(active ? Theme.onAccent : Theme.text2)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(active ? Theme.accent : Color.clear))
+        }
+        .buttonStyle(.plain)
     }
 
     private func bridgePill(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
@@ -386,12 +412,17 @@ struct MainView: View {
             Button {
                 state.toggleOrientation()
             } label: {
-                Image(systemName: "rotate.right")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(Theme.solid))
-                    .overlay(Circle().strokeBorder(Theme.sep, lineWidth: 0.5))
+                HStack(spacing: 6) {
+                    Image(systemName: state.config.orientation == .portrait ? "iphone" : "iphone.landscape")
+                        .font(.system(size: 13, weight: .medium))
+                    Text(state.config.orientation == .portrait ? L.t("settings.orientation.portrait") : L.t("settings.orientation.landscape"))
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 13)
+                .frame(height: 36)
+                .background(Capsule().fill(Theme.solid))
+                .overlay(Capsule().strokeBorder(Theme.sep, lineWidth: 0.5))
             }
             .buttonStyle(.plain)
             .help(L.t("btn.rotate"))

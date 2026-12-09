@@ -2,9 +2,6 @@ import AppKit
 import CoreGraphics
 
 let canvasSize = 1024
-let sqSize: CGFloat = 824
-let offset: CGFloat = (CGFloat(canvasSize) - sqSize) / 2.0
-let radius: CGFloat = sqSize * 0.227
 
 guard let ctx = CGContext(
     data: nil,
@@ -21,13 +18,8 @@ guard let ctx = CGContext(
 ctx.setAllowsAntialiasing(true)
 ctx.setShouldAntialias(true)
 
-// 1. Flat squircle background (no shadow, no border, no gloss)
-let sqRect = CGRect(x: offset, y: offset, width: sqSize, height: sqSize)
-let sqPath = CGPath(roundedRect: sqRect, cornerWidth: radius, cornerHeight: radius, transform: nil)
-ctx.saveGState()
-ctx.addPath(sqPath)
-ctx.clip()
-
+// 1. Full-bleed colored background (macOS applies the native squircle mask without grey/white border)
+let fullRect = CGRect(x: 0, y: 0, width: canvasSize, height: canvasSize)
 let colors = [
     CGColor(srgbRed: 0.180, green: 0.788, blue: 0.443, alpha: 1.0), // #2ec971
     CGColor(srgbRed: 0.075, green: 0.541, blue: 0.298, alpha: 1.0)  // #138a4c
@@ -35,11 +27,11 @@ let colors = [
 let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.0, 1.0])!
 ctx.drawLinearGradient(
     gradient,
-    start: CGPoint(x: offset, y: offset + sqSize),
-    end: CGPoint(x: offset + sqSize, y: offset),
+    start: CGPoint(x: 0, y: CGFloat(canvasSize)),
+    end: CGPoint(x: CGFloat(canvasSize), y: 0),
     options: []
 )
-ctx.restoreGState()
+_ = fullRect
 
 // 2. Crisp pure white (#FFFFFF) geometric Droid + macOS code-window motif
 ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))

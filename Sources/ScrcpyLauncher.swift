@@ -34,11 +34,14 @@ final class ScrcpyLauncher {
 
         var args: [String] = [
             "-s", serial,
-            "--window-title=\(app.name) — mDROÎD",
+            "--window-title=\(app.name) — mDROÏD",
             "--new-display=\(screenProfile.scrcpySpec(for: orientation))",
             "--start-app=\(app.packageName)",
             "--no-vd-destroy-content"
         ]
+        if orientation == .landscape {
+            args.append("--capture-orientation=90")
+        }
         if !enableAudio { args.append("--no-audio") }
         if !enableClipboard { args.append("--no-clipboard-autosync") }
         if enableGamepads { args.append("--gamepad=uhid") }
@@ -62,6 +65,7 @@ final class ScrcpyLauncher {
         scrcpyPath: String,
         serial: String,
         title: String,
+        orientation: ScreenOrientation,
         enableAudio: Bool,
         enableGamepads: Bool
     ) throws {
@@ -73,7 +77,8 @@ final class ScrcpyLauncher {
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: scrcpyPath)
-        var args = ["-s", serial, "--window-title=\(title) — mDROÎD"]
+        var args = ["-s", serial, "--window-title=\(title) — mDROÏD"]
+        if orientation == .landscape { args.append("--display-orientation=90") }
         if !enableAudio { args.append("--no-audio") }
         if enableGamepads { args.append("--gamepad=uhid") }
         process.arguments = args
@@ -86,6 +91,34 @@ final class ScrcpyLauncher {
         }
         try process.run()
         activeProcesses[key] = process
+    }
+
+    func relaunchAppWindow(
+        scrcpyPath: String,
+        serial: String,
+        app: AndroidApp,
+        screenProfile: ScreenProfile,
+        orientation: ScreenOrientation,
+        enableAudio: Bool,
+        enableClipboard: Bool,
+        enableGamepads: Bool,
+        onExit: @escaping @MainActor (String) -> Void
+    ) throws {
+        if let existing = activeProcesses[app.packageName], existing.isRunning {
+            existing.terminate()
+            activeProcesses.removeValue(forKey: app.packageName)
+        }
+        try launchAppWindow(
+            scrcpyPath: scrcpyPath,
+            serial: serial,
+            app: app,
+            screenProfile: screenProfile,
+            orientation: orientation,
+            enableAudio: enableAudio,
+            enableClipboard: enableClipboard,
+            enableGamepads: enableGamepads,
+            onExit: onExit
+        )
     }
 
     func stopAll() {

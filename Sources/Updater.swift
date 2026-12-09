@@ -112,7 +112,7 @@ final class Updater: ObservableObject {
             let unzip = await ProcessRunner.run(executable: "/usr/bin/ditto", arguments: ["-x", "-k", zip.path, out.path], timeout: 60)
             guard unzip.succeeded else { throw UpdateError.download }
 
-            let app = out.appendingPathComponent("mDROÎD.app")
+            let app = out.appendingPathComponent("mDROÏD.app")
             try await verify(app)
             try swapAndRelaunch(new: app, work: work)
         } catch {

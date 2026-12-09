@@ -37,6 +37,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if t == "light" { state.setTheme(.light) }
             else if t == "dark" { state.setTheme(.dark) }
         }
+        if let idx = args.firstIndex(of: "--orientation"), idx + 1 < args.count {
+            let o = args[idx + 1].lowercased()
+            if o == "landscape" { state.setOrientation(.landscape) }
+            else if o == "portrait" { state.setOrientation(.portrait) }
+        }
 
         setupMainMenu()
         applyPresence(state.config.presence)
@@ -73,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        win.title = "mDROÎD"
+        win.title = "mDROÏD"
         win.titleVisibility = .hidden
         win.titlebarAppearsTransparent = true
         win.isMovableByWindowBackground = true
@@ -248,6 +253,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
 
         menu.addItem(.separator())
+        let orientLabel = state.config.orientation == .portrait
+            ? "\(L.t("settings.orientation")) : \(L.t("settings.orientation.portrait")) → \(L.t("settings.orientation.landscape"))"
+            : "\(L.t("settings.orientation")) : \(L.t("settings.orientation.landscape")) → \(L.t("settings.orientation.portrait"))"
+        let orientItem = NSMenuItem(title: orientLabel, action: #selector(menuToggleOrientation), keyEquivalent: "")
+        orientItem.target = self
+        menu.addItem(orientItem)
+
+        menu.addItem(.separator())
         let settingsItem = NSMenuItem(title: L.t("menu.settings"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
@@ -264,6 +277,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func menuStartVM() { state.startSelectedTarget() }
     @objc private func menuRestartVM() { state.restartSelectedTarget() }
     @objc private func menuStopVM() { state.stopSelectedTarget() }
+    @objc private func menuToggleOrientation() { state.toggleOrientation() }
 
     @objc private func menuOpenAndroidApp(_ sender: NSMenuItem) {
         guard let pkg = sender.representedObject as? String,
@@ -318,7 +332,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
 
-        let appMenu = NSMenu(title: "mDROÎD")
+        let appMenu = NSMenu(title: "mDROÏD")
         appMenu.addItem(NSMenuItem(title: L.t("about.menu"), action: #selector(showAbout), keyEquivalent: ""))
         appMenu.addItem(.separator())
         appMenu.addItem(NSMenuItem(title: L.t("menu.settings"), action: #selector(showSettings), keyEquivalent: ","))
