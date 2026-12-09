@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mDROÎD — Maquettes détaillées (Flat Mat Design)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;
+  background:#0b0b0d;color:#f5f5f7;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* Navigation de maquette */
+.page-bar{
+  position:sticky;top:0;z-index:50;
+  background:#111114;border-bottom:1px solid #26262a;
+  padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+.page-bar h1{font-size:16px;font-weight:700;margin-right:8px}
+.page-bar h1 .m{color:#30d158}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap}
+.nav-pills button{
+  background:#232327;color:#f5f5f7;border:0;padding:6px 13px;border-radius:999px;
+  font:inherit;font-size:12px;font-weight:500;cursor:pointer;
+}
+.nav-pills button.on{background:#0a84ff;color:#ffffff;font-weight:600}
+.theme-seg{margin-left:auto;display:inline-flex;background:#232327;border-radius:999px;padding:3px;gap:2px}
+.theme-seg button{border:0;background:transparent;color:#98989f;font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;cursor:pointer}
+.theme-seg button.on{background:#35353a;color:#fff;font-weight:600}
+
+.screens{padding:24px;display:flex;flex-direction:column;gap:36px;align-items:flex-start}
+.screen-block{display:none;flex-direction:column;gap:10px}
+.screen-block.on{display:flex}
+.screen-label{color:#98989f;font-size:12.5px}
+.screen-label b{color:#f5f5f7}
+
+/* ---------- Tokens Flat Mat Design (Socle) ---------- */
+[data-th="sombre"]{
+  --chat:#131316;
+  --win:#1c1c1f;
+  --solid:#232327;
+  --solid2:#2c2c31;
+  --scrim:rgba(0,0,0,.34);
+  --ring:#2b2b31;
+  --orange:#ff9f0a;
+  --text:#f5f5f7;
+  --text2:rgba(235,235,245,.62);
+  --text3:rgba(235,235,245,.34);
+  --sep:rgba(255,255,255,.09);
+  --fill:rgba(255,255,255,.08);
+  --fill-hover:rgba(255,255,255,.12);
+  --fill-press:rgba(255,255,255,.15);
+  --acc:#0a84ff;
+  --onacc:#ffffff;
+  --acc-text:#409cff;
+  --green:#30d158;
+  --red:#ff453a;
+  --brand:#30d158;
+  --shadow-win:0 24px 60px rgba(0,0,0,.48);
+  --shadow-float:0 12px 32px rgba(0,0,0,.32);
+}
+[data-th="clair"]{
+  --chat:#ece3d0;
+  --win:#f7f1e3;
+  --solid:#f7f1e3;
+  --solid2:#fbf7ec;
+  --scrim:rgba(43,38,25,.24);
+  --ring:#e1d6bd;
+  --orange:#764b06;
+  --text:#2b2619;
+  --text2:#5c533d;
+  --text3:rgba(43,38,25,.40);
+  --sep:rgba(43,38,25,.13);
+  --fill:rgba(43,38,25,.06);
+  --fill-hover:rgba(43,38,25,.09);
+  --fill-press:rgba(43,38,25,.12);
+  --acc:#0a84ff;
+  --onacc:#ffffff;
+  --acc-text:#005ec4;
+  --green:#276038;
+  --red:#c0392b;
+  --brand:#276038;
+  --shadow-win:0 20px 50px rgba(43,38,25,.22);
+  --shadow-float:0 12px 32px rgba(43,38,25,.18);
+}
+
+.surface{background:var(--solid);box-shadow:0 0 0 .5px var(--sep)}
+.flottant{background:var(--solid2);box-shadow:0 0 0 .5px var(--sep),var(--shadow-float)}
+
+/* ---------- Fenêtre principale Flat Mat (1160x720) ---------- */
+.app-win{
+  width:1160px;height:720px;position:relative;overflow:hidden;
+  background:var(--chat);color:var(--text);
+  border-radius:12px;box-shadow:0 0 0 .5px var(--sep),var(--shadow-win);
+}
+.lights{display:flex;gap:8px;align-items:center}
+.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}
+.lights i:nth-child(3){background:#28c840}
+
+/* Panneau latéral mat 300px posé à 8px */
+.sidebar{
+  position:absolute;top:8px;bottom:8px;left:8px;width:300px;
+  border-radius:13px;display:flex;flex-direction:column;overflow:hidden;
+}
+.sb-top{
+  height:46px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;
+}
+.sb-brand{font-weight:700;font-size:14px;margin-left:8px;margin-right:auto}
+.sb-brand .m{color:var(--brand)}
+.icon-btn{
+  width:30px;height:30px;border-radius:999px;border:0;background:transparent;
+  color:var(--text2);display:grid;place-items:center;cursor:pointer;
+}
+.icon-btn:hover{background:var(--fill);color:var(--text)}
+.sb-body{flex:1;padding:0 10px 10px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.sec-h{font-size:11px;font-weight:600;color:var(--text2);padding:6px 10px 4px;display:flex;justify-content:space-between}
+
+/* Liste cibles Android (VM / AVD / USB) */
+.target-row{
+  height:36px;border-radius:10px;padding:0 10px;
+  display:flex;align-items:center;gap:10px;cursor:pointer;
+}
+.target-row.sel{background:var(--fill-press)}
+.target-ico{
+  width:22px;height:22px;border-radius:6px;display:grid;place-items:center;
+  font-size:11px;font-weight:700;color:#fff;flex:none;
+}
+.target-info{min-width:0;flex:1}
+.target-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.target-sub{font-size:10.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot-ok{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+.dot-off{width:7px;height:7px;border-radius:50%;background:var(--text3);flex:none}
+
+/* Mini bloc infos VM & Passerelles dans la sidebar */
+.sb-card{background:var(--fill);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:5px}
+.kv{display:flex;justify-content:space-between;font-size:11.5px}
+.kv span{color:var(--text2)}
+.kv b{font-weight:600}
+.seg-mini{display:grid;grid-template-columns:repeat(3,1fr);background:var(--fill);border-radius:999px;padding:2px;gap:2px;margin-top:4px}
+.seg-mini span{text-align:center;font-size:11px;padding:3px 0;border-radius:999px;color:var(--text2);font-weight:500}
+.seg-mini span.on{background:var(--acc);color:var(--onacc);font-weight:600}
+
+.bridges{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.br-pill{
+  height:28px;border-radius:999px;background:var(--fill);color:var(--text2);
+  display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:500;
+}
+.br-pill.on{background:var(--fill-press);color:var(--text);font-weight:600}
+.br-pill.on i{width:6px;height:6px;border-radius:50%;background:var(--green);display:block}
+.br-pill:not(.on) i{width:6px;height:6px;border-radius:50%;background:var(--text3);display:block}
+
+/* Pied du panneau latéral */
+.sb-foot{padding:8px 10px 10px;display:flex;gap:8px;align-items:center}
+.cap-btn{
+  flex:1;height:34px;border-radius:999px;border:0;background:var(--fill);color:var(--text);
+  font:inherit;font-size:12.5px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+}
+.cap-btn .plus{color:var(--acc);font-weight:700;font-size:15px}
+.cap-btn.pri{background:var(--acc);color:var(--onacc);font-weight:600}
+
+/* Barre d'outils en capsules mates flottantes (sans fond) */
+.top-capsules{
+  position:absolute;top:8px;left:316px;right:8px;height:44px;
+  display:flex;align-items:center;gap:10px;
+}
+.capsule{
+  height:36px;border-radius:999px;padding:0 12px;
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;
+}
+.capsule.id{height:44px;padding:0 16px 0 8px}
+.id-tile{
+  width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#2ec971,#138a4c);
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;
+}
+.id-meta{display:flex;flex-direction:column;line-height:1.2}
+.id-meta b{font-size:13px;font-weight:600}
+.id-meta span{font-size:11px;color:var(--text2)}
+.cap-action{
+  height:36px;border-radius:999px;border:0;padding:0 13px;cursor:pointer;
+  font:inherit;font-size:12px;font-weight:500;color:var(--text);
+  display:inline-flex;align-items:center;gap:6px;
+}
+.cap-action.stop{color:var(--red)}
+.cap-action.round{width:36px;padding:0;justify-content:center}
+
+/* Carte de contenu principale (posée à top:60, left:316, right:8, bottom:8, rayon 12) */
+.content-card{
+  position:absolute;top:60px;left:316px;right:8px;bottom:8px;
+  background:var(--win);border-radius:12px;box-shadow:0 0 0 .5px var(--sep);
+  padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden;
+}
+.ct-bar{display:flex;gap:10px;align-items:center}
+.search-cap{
+  flex:1;height:32px;border-radius:999px;background:var(--fill);
+  padding:0 12px;display:flex;align-items:center;gap:8px;color:var(--text2);font-size:12.5px;
+}
+.filter-cap{display:inline-flex;background:var(--fill);border-radius:999px;padding:2px;gap:2px}
+.filter-cap span{padding:5px 11px;border-radius:999px;font-size:12px;color:var(--text2);font-weight:500}
+.filter-cap span.on{background:var(--acc);color:var(--onacc);font-weight:600}
+
+/* Liste d'applis Android */
+.apps{display:flex;flex-direction:column;gap:4px;flex:1;overflow:hidden}
+.app-item{
+  display:grid;grid-template-columns:36px minmax(180px,1fr) 120px 180px;
+  gap:12px;align-items:center;padding:8px 10px;border-radius:10px;
+}
+.app-item.sel{background:var(--fill-press)}
+.app-tile{
+  width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+  font-weight:700;font-size:13px;color:#fff;
+}
+.app-t{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-s{font-size:11.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tag{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.tag.ok{background:rgba(48,209,88,.16);color:var(--green)}
+.tag.dev{background:rgba(10,132,255,.18);color:var(--acc-text)}
+.tag.warn{background:rgba(255,159,10,.16);color:var(--orange)}
+.tag.sys{background:var(--fill);color:var(--text2)}
+.app-sz{text-align:right;font-size:11.5px;color:var(--text2)}
+.app-sz b{display:block;color:var(--text);font-weight:600}
+.app-btns{display:flex;justify-content:flex-end;gap:6px}
+.sbtn{
+  height:26px;padding:0 11px;border-radius:999px;border:0;
+  background:var(--fill);color:var(--text);font:inherit;font-size:12px;font-weight:500;cursor:pointer;
+}
+.sbtn.pri{background:var(--acc);color:var(--onacc);font-weight:600}
+
+/* Logcat en bas de la carte */
+.logbox{
+  background:var(--fill);border-radius:10px;padding:9px 11px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.log-top{display:flex;align-items:center;gap:8px;font-size:11.5px}
+.log-top b{font-weight:600}
+.lvl{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--fill);color:var(--text2)}
+.lvl.on{background:var(--acc);color:var(--onacc)}
+.lvl.w{background:rgba(255,159,10,.16);color:var(--orange)}
+.lvl.e{background:rgba(255,69,58,.16);color:var(--red)}
+.log-rows{display:flex;flex-direction:column;gap:2px;font-size:11px}
+.log-r{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Écran 2 : Premier lancement / Assistant ---------- */
+.onboard{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;text-align:center;gap:14px;padding:28px;
+}
+.app-icon-big{
+  width:84px;height:84px;border-radius:19px;
+  background:linear-gradient(135deg,#2ec971,#138a4c);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:32px;
+}
+.onboard h2{font-size:24px;font-weight:700;letter-spacing:-0.02em}
+.onboard h2 .m{color:var(--brand)}
+.onboard p{font-size:13.5px;color:var(--text2);max-width:480px}
+.dep-grid{display:grid;grid-template-columns:repeat(2,240px);gap:10px;margin-top:4px;text-align:left}
+.dep-card{
+  background:var(--fill);border-radius:12px;padding:11px 13px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.dep-card b{font-size:12.5px;display:block}
+.dep-card span{font-size:11px;color:var(--text2)}
+
+/* ---------- Écran 3 : Feuille Installer un APK (rayon 26 + scrim) ---------- */
+.scrim{
+  position:absolute;inset:0;background:var(--scrim);z-index:10;
+  display:flex;justify-content:center;align-items:flex-start;padding-top:46px;
+}
+.sheet{
+  width:680px;border-radius:26px;padding:24px 24px 20px;
+  display:flex;flex-direction:column;gap:16px;
+}
+.sheet h3{font-size:19px;font-weight:700;letter-spacing:-0.01em}
+.sheet .sub{font-size:12.5px;color:var(--text2);margin-top:2px}
+.drop-zone{
+  border:1.5px dashed var(--sep);border-radius:15px;padding:22px;
+  text-align:center;background:var(--fill);display:flex;flex-direction:column;gap:6px;align-items:center;
+}
+.form-block{background:var(--fill);border-radius:14px;overflow:hidden}
+.form-row{
+  min-height:46px;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:0.5px solid var(--sep);font-size:12.5px;
+}
+.form-row:last-child{border-bottom:0}
+.form-row small{display:block;font-size:11px;color:var(--text2)}
+.toggle{width:38px;height:23px;border-radius:999px;background:var(--green);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;right:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fff}
+.toggle.off{background:var(--fill-press)}
+.toggle.off::after{right:auto;left:2px}
+.sheet-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+
+/* ---------- Écran 4 : Fenêtre Réglages (620px) ---------- */
+.settings-win{
+  width:620px;background:var(--chat);color:var(--text);
+  border-radius:12px;box-shadow:0 0 0 .5px var(--sep),var(--shadow-win);overflow:hidden;
+}
+.st-tabs{
+  height:78px;padding:0 16px;border-bottom:0.5px solid var(--sep);
+  display:flex;align-items:center;gap:4px;position:relative;
+}
+.st-tabs .lights{position:absolute;left:14px;top:14px}
+.st-tab-list{display:flex;gap:4px;margin-left:82px}
+.st-tab{
+  width:84px;height:52px;border-radius:13px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--text2);
+}
+.st-tab.on{background:var(--fill-press);color:var(--text);font-weight:600}
+.st-body{padding:20px 20px 22px;display:flex;flex-direction:column;gap:18px}
+.st-grp-title{font-size:12px;font-weight:600;color:var(--text2);padding:0 8px 6px}
+.st-grp{background:var(--fill);border-radius:13px;overflow:hidden}
+.st-row{
+  min-height:42px;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:0.5px solid var(--sep);font-size:12.5px;
+}
+.st-row:last-child{border-bottom:0}
+.st-seg{display:inline-flex;background:var(--fill);border-radius:999px;padding:2px;gap:2px}
+.st-seg span{padding:4px 12px;border-radius:999px;font-size:11.5px;color:var(--text2)}
+.st-seg span.on{background:var(--acc);color:var(--onacc);font-weight:600}
+
+/* ---------- Écran 5 : Menu barre de menus (292px) ---------- */
+.menubar-mock{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.mb-strip{
+  background:var(--solid);border-radius:999px;padding:5px 12px;
+  display:inline-flex;align-items:center;gap:8px;box-shadow:0 0 0 .5px var(--sep);
+}
+.mb-ico{
+  width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#2ec971,#138a4c);
+  display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800;
+}
+.menu-pop{
+  width:292px;border-radius:14px;padding:6px;color:var(--text);
+}
+.menu-item{
+  height:28px;border-radius:7px;padding:0 10px;
+  display:flex;align-items:center;justify-content:space-between;font-size:12.5px;
+}
+.menu-item.first{background:var(--acc);color:var(--onacc);font-weight:600}
+.menu-item .k{font-size:11.5px;color:var(--text2)}
+.menu-item.first .k{color:var(--onacc);opacity:.8}
+.menu-sec{font-size:11px;font-weight:600;color:var(--text3);padding:6px 10px 3px}
+.menu-sep{height:0.5px;background:var(--sep);margin:6px 8px}
+</style>
+</head>
+<body>
+
+<div class="page-bar">
+  <h1><span class="m">m</span>DROÎD — Maquettes détaillées (Flat Mat Design)</h1>
+  <div class="nav-pills" id="nav">
+    <button data-s="all" class="on">Tous les écrans</button>
+    <button data-s="1">1. Écran principal</button>
+    <button data-s="2">2. Premier lancement</button>
+    <button data-s="3">3. Feuille Installer APK</button>
+    <button data-s="4">4. Réglages</button>
+    <button data-s="5">5. Menu barre de menus</button>
+  </div>
+  <div class="theme-seg" id="themeSeg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair (sable)</button>
+  </div>
+</div>
+
+<div class="screens" id="root" data-th="sombre">
+
+  <!-- ECRAN 1 : Principal -->
+  <section class="screen-block on" data-s="1">
+    <div class="screen-label"><b>1. Écran principal (1160 × 720)</b> — Panneau latéral mat 300 px (cibles hybrides QEMU HVF / AVD / USB, passerelles, profil d'écran), barre d'outils en capsules mates sans fond, carte de contenu avec applis et Logcat en direct.</div>
+    <div class="app-win">
+      <aside class="sidebar surface">
+        <div class="sb-top">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="sb-brand"><span class="m">m</span>DROÎD</div>
+          <button class="icon-btn" title="Réduire la barre latérale">◧</button>
+        </div>
+        <div class="sb-body">
+          <div>
+            <div class="sec-h"><span>CIBLES ANDROID</span><span class="mono">ADB</span></div>
+            <div class="target-row sel">
+              <div class="target-ico" style="background:#138a4c">VM</div>
+              <div class="target-info">
+                <div class="target-name">Sous-système mDROÎD</div>
+                <div class="target-sub mono">LineageOS 22 · 127.0.0.1:5555</div>
+              </div>
+              <span class="dot-ok"></span>
+            </div>
+            <div class="target-row">
+              <div class="target-ico" style="background:#5e5ce6">AV</div>
+              <div class="target-info">
+                <div class="target-name">Pixel 9 API 35 (AVD)</div>
+                <div class="target-sub">Arrêté · Android SDK</div>
+              </div>
+              <span class="dot-off"></span>
+            </div>
+            <div class="target-row">
+              <div class="target-ico" style="background:#0a84ff">US</div>
+              <div class="target-info">
+                <div class="target-name">Pixel 8 Pro (USB)</div>
+                <div class="target-sub mono">Connecté · Android 15</div>
+              </div>
+              <span class="dot-ok"></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-h"><span>RESSOURCES VM</span><span class="mono">HVF</span></div>
+            <div class="sb-card">
+              <div class="kv"><span>Alloué</span><b class="num">4 vCPU · 4 Go RAM</b></div>
+              <div class="kv"><span>Charge</span><b class="num">11 % · 1,4 Go</b></div>
+              <div class="kv"><span>Écran virtuel</span><b class="num">1080×2424 · 420 dpi</b></div>
+              <div class="seg-mini"><span>Éco</span><span class="on">Équilibré</span><span>Perf</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-h"><span>PASSERELLES MACOS</span></div>
+            <div class="bridges">
+              <div class="br-pill on"><i></i>Notifications</div>
+              <div class="br-pill on"><i></i>Presse-papiers</div>
+              <div class="br-pill"><i></i>Manettes</div>
+              <div class="br-pill on"><i></i>Audio / Micro</div>
+            </div>
+          </div>
+        </div>
+        <div class="sb-foot">
+          <button class="cap-btn"><span class="plus">+</span> Installer un APK…</button>
+          <button class="icon-btn surface" title="Réglages">⚙</button>
+        </div>
+      </aside>
+
+      <div class="top-capsules">
+        <div class="capsule id surface">
+          <div class="id-tile">mD</div>
+          <div class="id-meta">
+            <b>Sous-système mDROÎD</b>
+            <span>Actif · LineageOS 22 (ARM64) · 60 ips</span>
+          </div>
+        </div>
+        <button class="cap-action surface">Écran complet</button>
+        <button class="cap-action surface">Redémarrer</button>
+        <button class="cap-action surface stop">Arrêter</button>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="cap-action surface">Capture</button>
+          <button class="cap-action surface round" title="Orientation">⟳</button>
+        </div>
+      </div>
+
+      <main class="content-card">
+        <div class="ct-bar">
+          <div class="search-cap">⌕  Rechercher une application ou un identifiant de paquet…</div>
+          <div class="filter-cap">
+            <span class="on">Toutes (5)</span>
+            <span>Mes applis (3)</span>
+            <span>Actives (1)</span>
+          </div>
+        </div>
+
+        <div class="apps">
+          <div class="app-item sel">
+            <div class="app-tile" style="background:#0a84ff">mN</div>
+            <div style="min-width:0">
+              <div class="app-t">mNOTES Debug <span class="tag ok">Fenêtre active</span><span class="tag dev">Dev</span></div>
+              <div class="app-s mono">fr.stephan.mnotes.debug · v0.4.2 (42) · Watch APK actif</div>
+            </div>
+            <div class="app-sz"><b>28,4 Mo</b>Il y a 4 min</div>
+            <div class="app-btns">
+              <button class="sbtn pri">Afficher</button>
+              <button class="sbtn">Réinstaller</button>
+            </div>
+          </div>
+
+          <div class="app-item">
+            <div class="app-tile" style="background:#5e5ce6">SC</div>
+            <div style="min-width:0">
+              <div class="app-t">SkyCompanion <span class="tag dev">Dev</span></div>
+              <div class="app-s mono">fr.stephan.skycompanion · v1.1.0-rc2 · Lanceur Dock créé</div>
+            </div>
+            <div class="app-sz"><b>41,2 Mo</b>Hier</div>
+            <div class="app-btns">
+              <button class="sbtn">Ouvrir</button>
+              <button class="sbtn">Réinstaller</button>
+            </div>
+          </div>
+
+          <div class="app-item">
+            <div class="app-tile" style="background:#30d158;color:#0b2b14">CL</div>
+            <div style="min-width:0">
+              <div class="app-t">ChronoLab <span class="tag dev">Dev</span><span class="tag warn">Nouveau build</span></div>
+              <div class="app-s mono">fr.stephan.chronolab.debug · v0.9.1 · app-debug.apk modifié</div>
+            </div>
+            <div class="app-sz"><b>16,8 Mo</b>Il y a 12 min</div>
+            <div class="app-btns">
+              <button class="sbtn">Ouvrir</button>
+              <button class="sbtn">Réinstaller</button>
+            </div>
+          </div>
+
+          <div class="app-item">
+            <div class="app-tile" style="background:#ff9f0a;color:#2b1900">FD</div>
+            <div style="min-width:0">
+              <div class="app-t">F-Droid <span class="tag sys">Catalogue</span></div>
+              <div class="app-s mono">org.fdroid.fdroid · v1.21.1 · Dépôt libre hors Google Play</div>
+            </div>
+            <div class="app-sz"><b>12,1 Mo</b>Installé</div>
+            <div class="app-btns">
+              <button class="sbtn">Ouvrir</button>
+              <button class="sbtn">⋯</button>
+            </div>
+          </div>
+
+          <div class="app-item">
+            <div class="app-tile" style="background:#8e8e93">PA</div>
+            <div style="min-width:0">
+              <div class="app-t">Paramètres Android <span class="tag sys">Système</span></div>
+              <div class="app-s mono">com.android.settings · Réseau, permissions, langue</div>
+            </div>
+            <div class="app-sz"><b>Système</b>Android 15</div>
+            <div class="app-btns">
+              <button class="sbtn">Ouvrir</button>
+              <button class="sbtn">⋯</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="logbox">
+          <div class="log-top">
+            <b>Logcat · <span class="mono" style="color:var(--acc-text)">fr.stephan.mnotes.debug</span></b>
+            <span class="lvl">V</span><span class="lvl">D</span><span class="lvl on">I</span>
+            <span class="lvl w">W (1)</span><span class="lvl e">E (0)</span>
+            <div style="margin-left:auto;display:flex;gap:6px">
+              <button class="sbtn" style="height:22px;font-size:11px">Copier</button>
+              <button class="sbtn" style="height:22px;font-size:11px">Vider</button>
+            </div>
+          </div>
+          <div class="log-rows mono">
+            <div class="log-r"><span style="color:var(--text2)">01:02:14.208</span><span style="color:var(--acc-text);font-weight:600">I/MainActivity</span><span>onCreate: restored 14 notes from Room DB in 18ms</span></div>
+            <div class="log-r"><span style="color:var(--text2)">01:02:14.412</span><span style="color:var(--acc-text);font-weight:600">I/VirtDisplay</span><span>scrcpy stream attached · displayId=2 · 1080x2424@60Hz</span></div>
+            <div class="log-r"><span style="color:var(--text2)">01:02:15.004</span><span style="color:var(--orange);font-weight:600">W/SyncWorker</span><span>Offline mode enabled (no Play Services) — using local queue</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ECRAN 2 : Premier lancement / Assistant dépendances -->
+  <section class="screen-block on" data-s="2">
+    <div class="screen-label"><b>2. Premier lancement / Vérification de l'environnement</b> — Détection automatique de QEMU (HVF), ADB, scrcpy et de l'image Android ARM64.</div>
+    <div class="app-win">
+      <aside class="sidebar surface">
+        <div class="sb-top">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="sb-brand"><span class="m">m</span>DROÎD</div>
+        </div>
+        <div class="sb-body" style="justify-content:center;align-items:center;text-align:center;color:var(--text2)">
+          <div style="border:1.5px dashed var(--sep);border-radius:12px;padding:24px 16px;width:100%">
+            Vos cibles Android et applications apparaîtront ici dès que l'environnement sera prêt.
+          </div>
+        </div>
+      </aside>
+      <main class="content-card" style="top:8px">
+        <div class="onboard">
+          <div class="app-icon-big">mD</div>
+          <h2>Bienvenue dans <span class="m">m</span>DROÎD</h2>
+          <p>Exécutez et testez vos applications Android sur Apple Silicon dans des fenêtres macOS dédiées, sans Google Play Services.</p>
+          <div class="dep-grid">
+            <div class="dep-card"><div><b>QEMU (Apple HVF)</b><span>Virtualisation ARM64</span></div><span class="tag warn">À installer</span></div>
+            <div class="dep-card"><div><b>Android Platform Tools</b><span>Pont ADB & Logcat</span></div><span class="tag warn">À installer</span></div>
+            <div class="dep-card"><div><b>scrcpy</b><span>Flux vidéo & fenêtres dédiées</span></div><span class="tag warn">À installer</span></div>
+            <div class="dep-card"><div><b>Image Android ARM64</b><span>LineageOS 22 (ou AVD / USB)</span></div><span class="tag dev">Importer / Télécharger</span></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="cap-btn pri" style="flex:none;padding:0 20px">Installer les outils via Homebrew</button>
+            <button class="cap-btn" style="flex:none;padding:0 16px">Utiliser un téléphone USB</button>
+          </div>
+          <span style="font-size:11.5px;color:var(--text3)">100 % local · Aucun compte Google requis</span>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ECRAN 3 : Feuille Installer un APK -->
+  <section class="screen-block on" data-s="3">
+    <div class="screen-label"><b>3. Feuille « Installer un APK »</b> — Surface flottante (`--solid2`), rayon 26, voile sur la fenêtre, création automatique de lanceur Dock et mode surveillance de build.</div>
+    <div class="app-win">
+      <div class="scrim">
+        <div class="sheet flottant">
+          <div>
+            <h3>Installer une application Android</h3>
+            <div class="sub">Installe un fichier .APK sur la cible active et crée, si vous le souhaitez, son lanceur natif macOS.</div>
+          </div>
+          <div class="drop-zone">
+            <b style="font-size:13.5px">app-debug.apk sélectionné</b>
+            <span class="mono" style="font-size:11.5px;color:var(--text2)">fr.stephan.mnotes.debug · v0.4.3 (43) · 28,6 Mo</span>
+            <button class="sbtn" style="margin-top:4px">Choisir un autre fichier .APK…</button>
+          </div>
+          <div class="form-block">
+            <div class="form-row">
+              <div><b>Créer un lanceur macOS (Dock)</b><small>Génère mNOTES Debug.app dans ~/Applications/mDROÎD Apps</small></div>
+              <div class="toggle"></div>
+            </div>
+            <div class="form-row">
+              <div><b>Réinstallation automatique au build</b><small>Surveille le fichier .APK et réinstalle dès qu'il est recompilé</small></div>
+              <div class="toggle"></div>
+            </div>
+            <div class="form-row">
+              <div><b>Ouvrir Logcat après installation</b><small>Filtre automatiquement les journaux sur ce paquet</small></div>
+              <div class="toggle off"></div>
+            </div>
+          </div>
+          <div class="sheet-foot">
+            <button class="cap-btn" style="flex:none;padding:0 18px">Annuler</button>
+            <button class="cap-btn pri" style="flex:none;padding:0 20px">Installer sur Sous-système mDROÎD</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ECRAN 4 : Réglages -->
+  <section class="screen-block on" data-s="4">
+    <div class="screen-label"><b>4. Fenêtre Réglages (620 px)</b> — Onglets 80 × 52, groupes en remplissage `--fill`, thème Clair/Sombre/Auto, présence Dock & barre de menus, ressources VM, mises à jour.</div>
+    <div class="settings-win">
+      <div class="st-tabs">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="st-tab-list">
+          <div class="st-tab on"><span>⚙</span>Général</div>
+          <div class="st-tab"><span>▣</span>Sous-système</div>
+          <div class="st-tab"><span>⇄</span>Passerelles</div>
+          <div class="st-tab"><span>↻</span>Mises à jour</div>
+        </div>
+      </div>
+      <div class="st-body">
+        <div>
+          <div class="st-grp-title">Apparence et présence</div>
+          <div class="st-grp">
+            <div class="st-row">
+              <span>Thème</span>
+              <div class="st-seg"><span>Clair</span><span class="on">Sombre</span><span>Auto</span></div>
+            </div>
+            <div class="st-row">
+              <span>Affichage dans macOS</span>
+              <div class="st-seg"><span>Dock</span><span class="on">Dock + Barre</span><span>Barre</span></div>
+            </div>
+            <div class="st-row">
+              <span>Langue</span>
+              <span style="color:var(--text2)">Système (Français) ⌄</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="st-grp-title">Outils externes</div>
+          <div class="st-grp">
+            <div class="st-row"><span>QEMU (ARM64)</span><span class="mono" style="color:var(--text2)">/opt/homebrew/bin/qemu-system-aarch64</span></div>
+            <div class="st-row"><span>ADB</span><span class="mono" style="color:var(--text2)">/opt/homebrew/bin/adb</span></div>
+            <div class="st-row"><span>scrcpy</span><span class="mono" style="color:var(--text2)">/opt/homebrew/bin/scrcpy</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ECRAN 5 : Menu barre de menus -->
+  <section class="screen-block on" data-s="5">
+    <div class="screen-label"><b>5. Menu de la barre de menus (292 px)</b> — Icône en couleur sans carré de fond, nom de l'appli en texte normal dans le menu (règle Socle).</div>
+    <div class="menubar-mock">
+      <div class="mb-strip">
+        <div class="mb-ico">m</div>
+        <span style="font-size:12px;font-weight:500">1 app</span>
+      </div>
+      <div class="menu-pop flottant">
+        <div class="menu-item first"><span>Ouvrir mDROÎD</span><span class="k">⌘O</span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-sec">SOUS-SYSTÈME · ACTIF</div>
+        <div class="menu-item"><span>Redémarrer la VM</span><span class="k"></span></div>
+        <div class="menu-item"><span>Arrêter la VM</span><span class="k"></span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-sec">APPLICATIONS RÉCENTES</div>
+        <div class="menu-item"><span>mNOTES Debug</span><span class="k" style="color:var(--green)">●</span></div>
+        <div class="menu-item"><span>SkyCompanion</span><span class="k"></span></div>
+        <div class="menu-item"><span>ChronoLab</span><span class="k"></span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-item"><span>Réglages…</span><span class="k">⌘,</span></div>
+        <div class="menu-item"><span>À propos de mDROÎD</span><span class="k"></span></div>
+        <div class="menu-item"><span>Quitter mDROÎD</span><span class="k">⌘Q</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const root = document.getElementById('root');
+const navBtns = document.querySelectorAll('#nav button');
+const blocks = document.querySelectorAll('.screen-block');
+const themeBtns = document.querySelectorAll('#themeSeg button');
+
+function showScreen(s) {
+  navBtns.forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  blocks.forEach(bl => bl.classList.toggle('on', s === 'all' || bl.dataset.s === s));
+}
+
+navBtns.forEach(b => b.addEventListener('click', () => showScreen(b.dataset.s)));
+themeBtns.forEach(b => b.addEventListener('click', () => {
+  themeBtns.forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  root.dataset.th = b.dataset.th;
+}));
+
+const qp = new URLSearchParams(location.search).get('s');
+if (qp) showScreen(qp);
+</script>
+</body>
+</html>

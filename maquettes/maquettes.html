@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mDROÎD — Maquettes comparatives (Socle)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--rr:14}
+body{
+  font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;
+  background:#0b0b0d;
+  color:#f5f5f7;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Barre de contrôle de la page de maquettes ---------- */
+.page-top{padding:18px 28px 8px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.page-top h1{font-size:20px;font-weight:700;letter-spacing:-0.01em}
+.page-top .sub{color:#98989f;font-size:13px}
+.page-tabs{display:flex;gap:8px;padding:8px 28px;flex-wrap:wrap;align-items:center}
+.page-tabs button{
+  background:#232327;color:#f5f5f7;border:0;padding:7px 16px;border-radius:999px;
+  font:inherit;font-weight:600;cursor:pointer;transition:background .15s,color .15s;
+}
+.page-tabs button:hover{background:#2c2c31}
+.page-tabs button.on{background:#84c2ff;color:#062847}
+.page-tools{display:flex;align-items:center;gap:16px;padding:6px 28px 14px;color:#98989f;flex-wrap:wrap}
+.page-tools .seg{display:inline-flex;background:#232327;border-radius:999px;padding:3px;gap:2px}
+.page-tools .seg button{
+  border:0;background:transparent;color:#98989f;font:inherit;font-weight:500;
+  padding:4px 13px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;
+}
+.page-tools .seg button.on{background:#35353a;color:#f5f5f7}
+.page-tools .rad-wrap{display:inline-flex;align-items:center;gap:10px}
+.page-tools .rad-wrap.hidden{display:none}
+.page-tools input[type=range]{width:180px;accent-color:#84c2ff}
+.page-tools output{color:#f5f5f7;font-weight:600;min-width:30px}
+.legend{color:#98989f;padding:0 28px 14px;max-width:1160px;font-size:12.5px}
+.stage{padding:4px 28px 40px;display:flex;justify-content:flex-start}
+
+/* ---------- Fenêtre commune ---------- */
+.win{
+  width:1160px;height:720px;
+  display:grid;
+  grid-template-columns:308px 1fr;
+  grid-template-rows:36px 1fr;
+  overflow:hidden;position:relative;
+  background:var(--bg);color:var(--text);
+  border-radius:var(--rw);
+  border:1px solid var(--win-border);
+  box-shadow:var(--win-shadow);
+  font-size:13px;
+}
+
+/* Barre de titre compacte 36px */
+.titlebar{
+  grid-column:1/3;
+  height:36px;
+  display:flex;align-items:center;gap:10px;
+  padding:0 14px;
+  background:var(--bar-bg);
+  border-bottom:var(--bar-bd);
+}
+.lights{display:flex;gap:7px;margin-right:6px}
+.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}
+.lights i:nth-child(3){background:#28c840}
+.brand{font-weight:700;font-size:14px;letter-spacing:.01em;display:flex;align-items:center;gap:6px}
+.brand .m{color:var(--brand)}
+.vm-status{
+  margin-left:8px;
+  display:inline-flex;align-items:center;gap:7px;
+  padding:3px 10px;border-radius:var(--rpill);
+  background:var(--status-bg);color:var(--status-fg);
+  font-size:11.5px;font-weight:600;
+}
+.vm-dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.bar-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--ctl);color:var(--text);border:0;
+  height:26px;padding:0 11px;border-radius:var(--rc);
+  font:inherit;font-size:12px;font-weight:500;cursor:pointer;
+  transition:background .14s;
+}
+.btn:hover{background:var(--ctl-hover)}
+.btn.lg{height:34px;padding:0 14px;font-size:12.5px;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--onacc);font-weight:600}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.act{background:var(--act);color:var(--onact);font-weight:600}
+.btn.danger-soft{background:var(--danger-pill-bg);color:var(--danger-pill-fg);font-weight:600}
+.btn.icon-only{width:26px;padding:0}
+.btn svg{width:14px;height:14px;flex:none}
+
+/* Colonnes */
+.side{
+  padding:10px;
+  display:flex;flex-direction:column;gap:10px;
+  overflow:hidden;position:relative;
+  background:var(--side-bg);
+  border-right:var(--side-bd);
+}
+.side-panel{
+  display:flex;flex-direction:column;gap:12px;
+  height:100%;
+  padding:12px;
+  background:var(--side-card);
+  border-radius:var(--rb);
+  border:var(--panel-bd);
+  position:relative;overflow:hidden;
+}
+.watermark{
+  display:none;
+  position:absolute;right:-36px;bottom:-36px;width:240px;height:240px;
+  opacity:.05;pointer-events:none;color:var(--text-strong);
+}
+.main{
+  padding:10px 10px 10px 0;
+  display:flex;flex-direction:column;gap:10px;
+  overflow:hidden;
+}
+.main-card{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;gap:10px;
+  padding:14px;
+  background:var(--main-card);
+  border-radius:var(--rb);
+  border:var(--panel-bd);
+  overflow:hidden;
+}
+
+/* Sections & cartes internes */
+.sec-title{
+  font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--text2);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;
+}
+.card{
+  background:var(--inner-card);
+  border:var(--inner-bd);
+  border-radius:var(--rcard);
+  padding:10px 12px;
+}
+.kv-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px}
+.kv-row span:first-child{color:var(--text2)}
+.kv-row b{font-weight:600;color:var(--text)}
+.kv-row .accent-val{color:var(--acc-text);font-weight:600}
+
+/* Profils énergie (segmented 3 choix) */
+.seg-ctrl{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:2px;
+  background:var(--sunken);padding:2px;border-radius:var(--rc);margin-top:6px;
+}
+.seg-ctrl span{
+  text-align:center;padding:5px 4px;border-radius:calc(var(--rc) - 2px);
+  font-size:11.5px;font-weight:500;color:var(--text2);cursor:pointer;
+}
+.seg-ctrl span.on{background:var(--acc);color:var(--onacc);font-weight:600}
+
+/* Passerelles : grille symétrique 2x2 (jamais de ligne orpheline) */
+.bridge-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pill-toggle{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 8px;border-radius:var(--rc);
+  background:var(--ctl);color:var(--text2);
+  font-size:11.5px;font-weight:600;cursor:pointer;
+  transition:background .14s;
+}
+.pill-toggle.on{background:var(--pill-on-bg);color:var(--pill-on-fg)}
+.pill-toggle .dot-sm{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
+
+/* Profil d'écran */
+.screen-row{display:flex;gap:6px;align-items:center}
+.select-fake{
+  flex:1;display:flex;justify-content:space-between;align-items:center;
+  background:var(--sunken);border-radius:var(--rfield);padding:6px 10px;
+  font-size:12px;color:var(--text);font-weight:500;
+}
+.orient-seg{display:inline-flex;background:var(--sunken);padding:2px;border-radius:var(--rc);gap:2px}
+.orient-seg span{padding:4px 8px;border-radius:calc(var(--rc) - 2px);font-size:11px;color:var(--text2);font-weight:600}
+.orient-seg span.on{background:var(--ctl-strong);color:var(--text)}
+
+/* Drop APK CTA en pied de sidebar */
+.apk-cta{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.drop-hint{
+  font-size:11px;color:var(--text2);text-align:center;
+}
+
+/* Barre d'outils de la zone principale */
+.main-toolbar{display:flex;gap:8px;align-items:center}
+.search-box{
+  flex:1;display:flex;align-items:center;gap:8px;
+  height:32px;padding:0 12px;
+  background:var(--sunken);border-radius:var(--rfield);
+  color:var(--text2);font-size:12.5px;
+}
+.filter-seg{display:inline-flex;background:var(--sunken);padding:2px;border-radius:var(--rc);gap:2px}
+.filter-seg span{
+  padding:5px 11px;border-radius:calc(var(--rc) - 2px);
+  font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;
+}
+.filter-seg span.on{background:var(--acc);color:var(--onacc);font-weight:600}
+
+/* Liste d'applis Android */
+.app-list{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden}
+.app-row{
+  display:grid;
+  grid-template-columns:38px minmax(180px,1fr) 128px 186px;
+  gap:12px;align-items:center;
+  padding:9px 12px;
+  background:var(--row-bg);
+  border:var(--inner-bd);
+  border-radius:var(--rrow);
+  transition:background .14s;
+}
+.app-row:hover{background:var(--row-hover)}
+.app-row.sel{background:var(--row-sel)}
+.app-ico{
+  width:38px;height:38px;border-radius:10px;
+  display:grid;place-items:center;font-weight:700;font-size:14px;
+  flex:none;
+}
+.app-info{min-width:0}
+.app-name{
+  font-weight:650;font-size:13.5px;color:var(--text-strong);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:flex;align-items:center;gap:7px;
+}
+.app-sub{
+  font-size:11.5px;color:var(--text2);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:var(--rpill);
+  white-space:nowrap;
+}
+.badge.run{background:var(--b-ok-bg);color:var(--b-ok-fg)}
+.badge.dev{background:var(--b-dev-bg);color:var(--b-dev-fg)}
+.badge.sys{background:var(--ctl);color:var(--text2)}
+.badge.warn{background:var(--b-warn-bg);color:var(--b-warn-fg)}
+
+.app-meta{font-size:11.5px;color:var(--text2);text-align:right}
+.app-meta b{display:block;color:var(--text);font-weight:600}
+.app-actions{display:flex;justify-content:flex-end;gap:6px;align-items:center}
+
+/* Console Logcat compacte en bas */
+.logcat{
+  background:var(--sunken);
+  border:var(--inner-bd);
+  border-radius:var(--rcard);
+  padding:8px 10px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.logcat-head{display:flex;align-items:center;gap:8px;font-size:11.5px}
+.logcat-title{font-weight:650;color:var(--text);display:flex;align-items:center;gap:6px}
+.log-levels{display:inline-flex;gap:4px;margin-left:6px}
+.lvl{
+  font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:var(--rpill);
+  background:var(--ctl);color:var(--text2);
+}
+.lvl.on{background:var(--acc);color:var(--onacc)}
+.lvl.err{background:var(--b-err-bg);color:var(--b-err-fg)}
+.lvl.wrn{background:var(--b-warn-bg);color:var(--b-warn-fg)}
+.log-lines{display:flex;flex-direction:column;gap:2px;font-size:11px;line-height:1.45}
+.log-line{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log-t{color:var(--text2)}
+.log-tag-i{color:var(--acc-text);font-weight:600}
+.log-tag-w{color:var(--warn-fg);font-weight:600}
+.log-tag-e{color:var(--err-fg);font-weight:600}
+.log-msg{color:var(--text);overflow:hidden;text-overflow:ellipsis}
+
+/* ==========================================================================
+   DESIGN 1 : FLAT ROUND DESIGN (Socle + règle Pastel / Sable)
+   ========================================================================== */
+[data-d="round"]{
+  --rw:calc(var(--rr)*1px + 4px);
+  --rb:calc(var(--rr)*1px);
+  --rcard:calc(var(--rr)*0.85px);
+  --rrow:calc(var(--rr)*0.85px);
+  --rc:calc(var(--rr)*0.65px);
+  --rfield:999px;
+  --rpill:999px;
+  --win-shadow:0 24px 60px rgba(0,0,0,.42);
+  --bar-bd:none;
+  --side-bd:none;
+  --panel-bd:0.5px solid var(--sep);
+  --inner-bd:none;
+}
+[data-d="round"][data-th="sombre"]{
+  --bg:#131316;
+  --bar-bg:#131316;
+  --side-bg:#131316;
+  --side-card:#232327;
+  --main-card:#1c1c1f;
+  --inner-card:#2c2c31;
+  --sunken:#131316;
+  --row-bg:#232327;
+  --row-hover:#2c2c31;
+  --row-sel:#35353a;
+  --ctl:#2c2c31;
+  --ctl-hover:#38383e;
+  --ctl-strong:#38383e;
+  --sep:rgba(255,255,255,.08);
+  --win-border:#303035;
+  --text-strong:#ffffff;
+  --text:#f5f5f7;
+  --text2:#98989f;
+  --acc:#84c2ff;
+  --onacc:#062847;
+  --acc-text:#84c2ff;
+  --act:#84c2ff;
+  --onact:#062847;
+  --brand:#8ee6ad;
+  --ok:#8ee6ad;
+  --warn-fg:#f9cf87;
+  --err-fg:#f79d9d;
+  --status-bg:#232327;
+  --status-fg:#8ee6ad;
+  --pill-on-bg:#84c2ff;
+  --pill-on-fg:#062847;
+  --b-ok-bg:#8ee6ad;--b-ok-fg:#0e331c;
+  --b-dev-bg:#b8a9ff;--b-dev-fg:#20164d;
+  --b-warn-bg:#f9cf87;--b-warn-fg:#422804;
+  --b-err-bg:#f79d9d;--b-err-fg:#4a1010;
+  --danger-pill-bg:#f79d9d;--danger-pill-fg:#4a1010;
+}
+[data-d="round"][data-th="clair"]{
+  --bg:#ece3d0;
+  --bar-bg:#ece3d0;
+  --side-bg:#ece3d0;
+  --side-card:#f7f1e3;
+  --main-card:#f7f1e3;
+  --inner-card:#ece3d0;
+  --sunken:#e1d6bd;
+  --row-bg:#f0e8d6;
+  --row-hover:#e6dbc0;
+  --row-sel:#dbcdae;
+  --ctl:#e1d6bd;
+  --ctl-hover:#d6c7a8;
+  --ctl-strong:#d3c5a4;
+  --sep:#d6c9ab;
+  --win-border:#c9ba98;
+  --win-shadow:0 20px 50px rgba(43,38,25,.22);
+  --text-strong:#1c180e;
+  --text:#2b2619;
+  --text2:#5c533d;
+  --acc:#e78a4e;
+  --onacc:#1c180e;
+  --acc-text:#a8501c;
+  --act:#e78a4e;
+  --onact:#1c180e;
+  --brand:#276038;
+  --ok:#276038;
+  --warn-fg:#8a4f06;
+  --err-fg:#9e2c1b;
+  --status-bg:#e1d6bd;
+  --status-fg:#276038;
+  --pill-on-bg:#e78a4e;
+  --pill-on-fg:#1c180e;
+  --b-ok-bg:#8ee6ad;--b-ok-fg:#0e331c;
+  --b-dev-bg:#b8a9ff;--b-dev-fg:#20164d;
+  --b-warn-bg:#f9cf87;--b-warn-fg:#422804;
+  --b-err-bg:#f79d9d;--b-err-fg:#4a1010;
+  --danger-pill-bg:#f79d9d;--danger-pill-fg:#4a1010;
+}
+[data-d="round"] .ico-1{background:#7dd3e8;color:#092c36}
+[data-d="round"] .ico-2{background:#b8a9ff;color:#20164d}
+[data-d="round"] .ico-3{background:#8ee6ad;color:#0e331c}
+[data-d="round"] .ico-4{background:#f9cf87;color:#422804}
+[data-d="round"] .ico-5{background:#e2a8f8;color:#381147}
+
+/* ==========================================================================
+   DESIGN 2 : SOCLE STANDARD (plat, dense, bordures 1px, action ambre)
+   ========================================================================== */
+[data-d="socle"]{
+  --rw:8px;
+  --rb:4px;
+  --rcard:4px;
+  --rrow:4px;
+  --rc:4px;
+  --rfield:0px;
+  --rpill:4px;
+  --win-shadow:0 20px 50px rgba(0,0,0,.5);
+  --bar-bd:1px solid var(--sep);
+  --side-bd:1px solid var(--sep);
+  --panel-bd:none;
+  --inner-bd:1px solid var(--sep);
+}
+[data-d="socle"] .side{padding:0}
+[data-d="socle"] .side-panel{border-radius:0;border:0;padding:12px}
+[data-d="socle"] .watermark{display:block}
+[data-d="socle"] .main{padding:0}
+[data-d="socle"] .main-card{border-radius:0;border:0;padding:14px}
+[data-d="socle"] .btn.act{text-transform:uppercase;letter-spacing:.04em}
+[data-d="socle"][data-th="sombre"]{
+  --bg:#131316;
+  --bar-bg:#232327;
+  --side-bg:#1c1c1f;
+  --side-card:#1c1c1f;
+  --main-card:#131316;
+  --inner-card:#1c1c1f;
+  --sunken:#0c0c0e;
+  --row-bg:#1c1c1f;
+  --row-hover:#2c2c31;
+  --row-sel:#35353a;
+  --ctl:#2c2c31;
+  --ctl-hover:#38383e;
+  --ctl-strong:#404046;
+  --sep:#303035;
+  --win-border:#303035;
+  --text-strong:#ffffff;
+  --text:#f5f5f7;
+  --text2:#98989f;
+  --acc:#0369a1;
+  --onacc:#ffffff;
+  --acc-text:#409cff;
+  --act:#fbbf24;
+  --onact:#1a1a1a;
+  --brand:#30d158;
+  --ok:#30d158;
+  --warn-fg:#ff9f0a;
+  --err-fg:#ff453a;
+  --status-bg:#14391f;
+  --status-fg:#86efac;
+  --pill-on-bg:#0369a1;
+  --pill-on-fg:#ffffff;
+  --b-ok-bg:#14391f;--b-ok-fg:#86efac;
+  --b-dev-bg:#2c2c31;--b-dev-fg:#409cff;
+  --b-warn-bg:#3f2a0c;--b-warn-fg:#fde68a;
+  --b-err-bg:#4a1c1c;--b-err-fg:#fecaca;
+  --danger-pill-bg:#923535;--danger-pill-fg:#ffffff;
+}
+[data-d="socle"][data-th="clair"]{
+  --bg:#ece3d0;
+  --bar-bg:#f7f1e3;
+  --side-bg:#f7f1e3;
+  --side-card:#f7f1e3;
+  --main-card:#ece3d0;
+  --inner-card:#f7f1e3;
+  --sunken:#e6dcc4;
+  --row-bg:#f7f1e3;
+  --row-hover:#e6dbc0;
+  --row-sel:#dbcdae;
+  --ctl:#e1d6bd;
+  --ctl-hover:#d8cbae;
+  --ctl-strong:#d3c5a4;
+  --sep:#d6c9ab;
+  --win-border:#c0b08c;
+  --win-shadow:0 18px 46px rgba(43,38,25,.2);
+  --text-strong:#1c180e;
+  --text:#2b2619;
+  --text2:#5c533d;
+  --acc:#0369a1;
+  --onacc:#ffffff;
+  --acc-text:#035a87;
+  --act:#fbbf24;
+  --onact:#1a1a1a;
+  --brand:#276038;
+  --ok:#276038;
+  --warn-fg:#764b06;
+  --err-fg:#9e2c1b;
+  --status-bg:#d9e6c9;
+  --status-fg:#1f4a2c;
+  --pill-on-bg:#0369a1;
+  --pill-on-fg:#ffffff;
+  --b-ok-bg:#d9e6c9;--b-ok-fg:#1f4a2c;
+  --b-dev-bg:#e1d6bd;--b-dev-fg:#035a87;
+  --b-warn-bg:#f3e0b4;--b-warn-fg:#5e3a05;
+  --b-err-bg:#f2d5c8;--b-err-fg:#6e1e12;
+  --danger-pill-bg:#e39a8c;--danger-pill-fg:#1c180e;
+}
+[data-d="socle"] .app-ico{border-radius:4px;background:var(--ctl);color:var(--acc-text)}
+
+/* ==========================================================================
+   DESIGN 3 : FLAT MAT DESIGN (surfaces mates macOS, capsules, accent système)
+   ========================================================================== */
+[data-d="mat"]{
+  --rw:12px;
+  --rb:13px;
+  --rcard:10px;
+  --rrow:10px;
+  --rc:8px;
+  --rfield:999px;
+  --rpill:999px;
+  --win-shadow:0 22px 54px rgba(0,0,0,.38);
+  --bar-bd:none;
+  --side-bd:none;
+  --panel-bd:0.5px solid var(--sep);
+  --inner-bd:0.5px solid var(--sep);
+}
+[data-d="mat"] .btn{border-radius:999px}
+[data-d="mat"][data-th="sombre"]{
+  --bg:#131316;
+  --bar-bg:#131316;
+  --side-bg:#131316;
+  --side-card:#232327;
+  --main-card:#1c1c1f;
+  --inner-card:#232327;
+  --sunken:rgba(255,255,255,.06);
+  --row-bg:transparent;
+  --row-hover:rgba(255,255,255,.07);
+  --row-sel:rgba(255,255,255,.14);
+  --ctl:rgba(255,255,255,.08);
+  --ctl-hover:rgba(255,255,255,.14);
+  --ctl-strong:rgba(255,255,255,.16);
+  --sep:rgba(255,255,255,.09);
+  --win-border:#303035;
+  --text-strong:#ffffff;
+  --text:#f5f5f7;
+  --text2:rgba(235,235,245,.62);
+  --acc:#0a84ff;
+  --onacc:#ffffff;
+  --acc-text:#409cff;
+  --act:#0a84ff;
+  --onact:#ffffff;
+  --brand:#30d158;
+  --ok:#30d158;
+  --warn-fg:#ff9f0a;
+  --err-fg:#ff453a;
+  --status-bg:#232327;
+  --status-fg:#f5f5f7;
+  --pill-on-bg:rgba(255,255,255,.15);
+  --pill-on-fg:#f5f5f7;
+  --b-ok-bg:rgba(48,209,88,.16);--b-ok-fg:#30d158;
+  --b-dev-bg:rgba(10,132,255,.16);--b-dev-fg:#409cff;
+  --b-warn-bg:rgba(255,159,10,.16);--b-warn-fg:#ff9f0a;
+  --b-err-bg:rgba(255,69,58,.16);--b-err-fg:#ff453a;
+  --danger-pill-bg:rgba(255,69,58,.16);--danger-pill-fg:#ff453a;
+}
+[data-d="mat"][data-th="clair"]{
+  --bg:#ece3d0;
+  --bar-bg:#ece3d0;
+  --side-bg:#ece3d0;
+  --side-card:#f7f1e3;
+  --main-card:#f7f1e3;
+  --inner-card:#f7f1e3;
+  --sunken:rgba(43,38,25,.06);
+  --row-bg:transparent;
+  --row-hover:rgba(43,38,25,.06);
+  --row-sel:rgba(43,38,25,.11);
+  --ctl:rgba(43,38,25,.06);
+  --ctl-hover:rgba(43,38,25,.11);
+  --ctl-strong:rgba(43,38,25,.14);
+  --sep:rgba(43,38,25,.13);
+  --win-border:#c9ba98;
+  --win-shadow:0 18px 46px rgba(43,38,25,.18);
+  --text-strong:#1c180e;
+  --text:#2b2619;
+  --text2:#5c533d;
+  --acc:#007aff;
+  --onacc:#ffffff;
+  --acc-text:#005ec4;
+  --act:#007aff;
+  --onact:#ffffff;
+  --brand:#276038;
+  --ok:#276038;
+  --warn-fg:#764b06;
+  --err-fg:#9e2c1b;
+  --status-bg:#f7f1e3;
+  --status-fg:#2b2619;
+  --pill-on-bg:rgba(43,38,25,.12);
+  --pill-on-fg:#1c180e;
+  --b-ok-bg:rgba(39,96,56,.14);--b-ok-fg:#276038;
+  --b-dev-bg:rgba(0,122,255,.12);--b-dev-fg:#005ec4;
+  --b-warn-bg:rgba(118,75,6,.14);--b-warn-fg:#764b06;
+  --b-err-bg:rgba(158,44,27,.14);--b-err-fg:#9e2c1b;
+  --danger-pill-bg:rgba(158,44,27,.14);--danger-pill-fg:#9e2c1b;
+}
+[data-d="mat"] .ico-1{background:#0a84ff;color:#fff}
+[data-d="mat"] .ico-2{background:#5e5ce6;color:#fff}
+[data-d="mat"] .ico-3{background:#30d158;color:#0b2b14}
+[data-d="mat"] .ico-4{background:#ff9f0a;color:#2b1900}
+[data-d="mat"] .ico-5{background:#8e8e93;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="page-top">
+  <h1><span style="color:#8ee6ad">m</span>DROÎD — Maquettes comparatives</h1>
+  <span class="sub">Sous-système Android sur Apple Silicon pour développer et tester vos applications</span>
+</div>
+
+<nav class="page-tabs" id="tabs">
+  <button data-d="round" class="on">Flat Round Design</button>
+  <button data-d="socle">Socle standard</button>
+  <button data-d="mat">Flat Mat Design</button>
+</nav>
+
+<div class="page-tools">
+  <span class="seg" id="themeSeg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair (sable)</button>
+  </span>
+  <span class="rad-wrap" id="radWrap">
+    <label for="rr">Arrondis</label>
+    <input type="range" id="rr" min="0" max="24" value="14">
+    <output id="rrv">14 px</output>
+    <span class="seg" id="presets">
+      <button data-v="0">Carré</button>
+      <button data-v="10">Doux</button>
+      <button data-v="14" class="on">Rond</button>
+      <button data-v="22">Très rond</button>
+    </span>
+  </span>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div class="stage">
+  <div class="win" id="win" data-d="round" data-th="sombre">
+    <!-- Barre de titre compacte 36px -->
+    <div class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="brand"><span class="m">m</span>DROÎD</div>
+      <div class="vm-status">
+        <span class="vm-dot"></span>
+        <span>Sous-système actif · LineageOS 22 (Android 15 ARM64)</span>
+      </div>
+      <div class="bar-actions">
+        <button class="btn">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13 8a5 5 0 1 1-1.4-3.5M13 3v2.5h-2.5"/></svg>
+          Redémarrer
+        </button>
+        <button class="btn danger-soft">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
+          Arrêter
+        </button>
+        <button class="btn icon-only" title="Réglages">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 5h11M2.5 11h11"/><circle cx="6" cy="5" r="1.8" fill="currentColor"/><circle cx="10.5" cy="11" r="1.8" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Colonne latérale : État VM, Passerelles, Profil d'écran, Installation APK -->
+    <aside class="side">
+      <div class="side-panel">
+        <!-- Filigrane Socle standard -->
+        <svg class="watermark" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true">
+          <path d="M35 46a25 25 0 0 1 50 0v5H35v-5Zm11-21-7-11a2 2 0 1 1 3.4-2l7.2 11.4M74 25l7-11a2 2 0 1 0-3.4-2l-7.2 11.4M32 56h56v36a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8V56Z"/>
+        </svg>
+
+        <div>
+          <div class="sec-title"><span>Sous-système</span><span class="mono">HVF · QEMU</span></div>
+          <div class="card">
+            <div class="kv-row"><span>Ressources</span><b class="num">4 vCPU · 4 Go RAM</b></div>
+            <div class="kv-row"><span>Charge VM</span><b class="num">11 % · 1,4 Go</b></div>
+            <div class="kv-row"><span>Pont ADB</span><span class="mono accent-val">127.0.0.1:5555</span></div>
+            <div class="seg-ctrl">
+              <span>Éco</span>
+              <span class="on">Équilibré</span>
+              <span>Perf</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-title"><span>Passerelles macOS</span></div>
+          <div class="bridge-grid">
+            <div class="pill-toggle on"><span class="dot-sm"></span>Notifications</div>
+            <div class="pill-toggle on"><span class="dot-sm"></span>Presse-papiers</div>
+            <div class="pill-toggle"><span class="dot-sm"></span>Manettes (0)</div>
+            <div class="pill-toggle on"><span class="dot-sm"></span>Audio / Micro</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-title"><span>Profil d'écran</span></div>
+          <div class="card" style="display:flex;flex-direction:column;gap:8px">
+            <div class="screen-row">
+              <div class="select-fake"><span>Pixel 9 · 1080×2424</span><span>▾</span></div>
+              <div class="orient-seg">
+                <span class="on">Port.</span>
+                <span>Pays.</span>
+              </div>
+            </div>
+            <div class="kv-row"><span>Densité / Flux</span><b class="num">420 dpi · 60 ips</b></div>
+          </div>
+        </div>
+
+        <div class="apk-cta">
+          <button class="btn lg act" style="width:100%">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+            Installer un APK…
+          </button>
+          <div class="drop-hint">Ou glissez un fichier .APK dans la fenêtre</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zone principale : Liste d'apps Android + Logcat en direct -->
+    <main class="main">
+      <div class="main-card">
+        <div class="main-toolbar">
+          <div class="search-box">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3" stroke-linecap="round"/></svg>
+            Rechercher une application ou un identifiant de paquet…
+          </div>
+          <div class="filter-seg">
+            <span class="on">Toutes (5)</span>
+            <span>Mes applis (3)</span>
+            <span>Actives (1)</span>
+          </div>
+        </div>
+
+        <div class="app-list">
+          <div class="app-row sel">
+            <div class="app-ico ico-1">mN</div>
+            <div class="app-info">
+              <div class="app-name">mNOTES Debug <span class="badge run">Fenêtre active</span><span class="badge dev">Dev</span></div>
+              <div class="app-sub mono">fr.stephan.mnotes.debug · v0.4.2 (42) · ~/Android/mNotes/app-debug.apk</div>
+            </div>
+            <div class="app-meta"><b>28,4 Mo</b>Modifié il y a 4 min</div>
+            <div class="app-actions">
+              <button class="btn pri">Afficher</button>
+              <button class="btn" title="Réinstaller le dernier APK">Réinstaller</button>
+            </div>
+          </div>
+
+          <div class="app-row">
+            <div class="app-ico ico-2">SC</div>
+            <div class="app-info">
+              <div class="app-name">SkyCompanion <span class="badge dev">Dev</span></div>
+              <div class="app-sub mono">fr.stephan.skycompanion · v1.1.0-rc2 · Lanceur Dock créé</div>
+            </div>
+            <div class="app-meta"><b>41,2 Mo</b>Modifié hier</div>
+            <div class="app-actions">
+              <button class="btn">Ouvrir</button>
+              <button class="btn">Réinstaller</button>
+            </div>
+          </div>
+
+          <div class="app-row">
+            <div class="app-ico ico-3">CL</div>
+            <div class="app-info">
+              <div class="app-name">ChronoLab <span class="badge dev">Dev</span><span class="badge warn">Build récent</span></div>
+              <div class="app-sub mono">fr.stephan.chronolab.debug · v0.9.1 · Nouveau .APK détecté</div>
+            </div>
+            <div class="app-meta"><b>16,8 Mo</b>Il y a 12 min</div>
+            <div class="app-actions">
+              <button class="btn">Ouvrir</button>
+              <button class="btn">Réinstaller</button>
+            </div>
+          </div>
+
+          <div class="app-row">
+            <div class="app-ico ico-4">FD</div>
+            <div class="app-info">
+              <div class="app-name">F-Droid <span class="badge sys">Catalogue</span></div>
+              <div class="app-sub mono">org.fdroid.fdroid · v1.21.1 · Dépôt libre hors Google Play</div>
+            </div>
+            <div class="app-meta"><b>12,1 Mo</b>Installé</div>
+            <div class="app-actions">
+              <button class="btn">Ouvrir</button>
+              <button class="btn icon-only" title="Plus d'actions">⋯</button>
+            </div>
+          </div>
+
+          <div class="app-row">
+            <div class="app-ico ico-5">PA</div>
+            <div class="app-info">
+              <div class="app-name">Paramètres Android <span class="badge sys">Système</span></div>
+              <div class="app-sub mono">com.android.settings · Réseau, permissions, langue, développeur</div>
+            </div>
+            <div class="app-meta"><b>Système</b>Android 15</div>
+            <div class="app-actions">
+              <button class="btn">Ouvrir</button>
+              <button class="btn icon-only" title="Plus d'actions">⋯</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Console Logcat en direct pour l'appli sélectionnée -->
+        <div class="logcat">
+          <div class="logcat-head">
+            <span class="logcat-title">Logcat · <span class="mono" style="color:var(--acc-text)">fr.stephan.mnotes.debug</span></span>
+            <div class="log-levels">
+              <span class="lvl">V</span>
+              <span class="lvl">D</span>
+              <span class="lvl on">I</span>
+              <span class="lvl wrn">W (1)</span>
+              <span class="lvl err">E (0)</span>
+            </div>
+            <div style="margin-left:auto;display:flex;gap:6px">
+              <button class="btn" style="height:22px;font-size:11px">Capture écran</button>
+              <button class="btn" style="height:22px;font-size:11px">Copier</button>
+              <button class="btn" style="height:22px;font-size:11px">Vider</button>
+            </div>
+          </div>
+          <div class="log-lines mono">
+            <div class="log-line"><span class="log-t">01:02:14.208</span><span class="log-tag-i">I/MainActivity</span><span class="log-msg">onCreate: restored 14 notes from Room DB in 18ms</span></div>
+            <div class="log-line"><span class="log-t">01:02:14.412</span><span class="log-tag-i">I/VirtDisplay</span><span class="log-msg">scrcpy stream attached · displayId=2 · 1080x2424@60Hz</span></div>
+            <div class="log-line"><span class="log-t">01:02:15.004</span><span class="log-tag-w">W/SyncWorker</span><span class="log-msg">Offline mode enabled (no Play Services) — using local queue</span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const win = document.getElementById('win');
+const tabs = document.querySelectorAll('#tabs button');
+const themeBtns = document.querySelectorAll('#themeSeg button');
+const radWrap = document.getElementById('radWrap');
+const rr = document.getElementById('rr');
+const rrv = document.getElementById('rrv');
+const presets = document.querySelectorAll('#presets button');
+const legend = document.getElementById('legend');
+
+const legends = {
+  round: 'Flat Round Design : surfaces mates arrondies (curseurs d\'arrondis réglables), pastilles pastel lisibles, accent bleu pastel en sombre et orange sable en clair.',
+  socle: 'Socle standard : interface dense et totalement plate, filets 1 px, zones de saisie à angles droits, bouton principal ambre et filigrane en barre latérale.',
+  mat: 'Flat Mat Design : apparence native macOS en surfaces mates opaques, filets 0,5 px, capsules et couleur d\'accentuation système.'
+};
+
+function updateLegend() {
+  legend.textContent = legends[win.dataset.d];
+}
+
+tabs.forEach(b => b.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  win.dataset.d = b.dataset.d;
+  radWrap.classList.toggle('hidden', b.dataset.d !== 'round');
+  updateLegend();
+}));
+
+themeBtns.forEach(b => b.addEventListener('click', () => {
+  themeBtns.forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  win.dataset.th = b.dataset.th;
+}));
+
+function setRadius(v) {
+  document.documentElement.style.setProperty('--rr', v);
+  rr.value = v;
+  rrv.textContent = v + ' px';
+  presets.forEach(p => p.classList.toggle('on', p.dataset.v === String(v)));
+}
+
+rr.addEventListener('input', () => setRadius(rr.value));
+presets.forEach(p => p.addEventListener('click', () => setRadius(p.dataset.v)));
+
+updateLegend();
+</script>
+</body>
+</html>
