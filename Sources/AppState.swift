@@ -279,11 +279,24 @@ final class AppState: ObservableObject {
             loaded[i].isRunningWindow = running.contains(loaded[i].packageName)
             loaded[i].isWatchingAPK = config.watchedAPKs[loaded[i].packageName] != nil
         }
+        let previous = apps
         apps = loaded
+        if let selected = selectedAppPackage, !loaded.contains(where: { $0.packageName == selected }) {
+            selectedAppPackage = neighborPackage(of: selected, in: previous, keeping: loaded)
+        }
         if selectedAppPackage == nil {
             selectedAppPackage = apps.first?.packageName
         }
         restartLogcat()
+    }
+
+    /// Après la disparition d'une ligne : voisin du dessous, sinon celui du dessus, sinon rien.
+    private func neighborPackage(of package: String, in previous: [AndroidApp], keeping current: [AndroidApp]) -> String? {
+        guard let index = previous.firstIndex(where: { $0.packageName == package }) else { return nil }
+        let alive = Set(current.map(\.packageName))
+        let below = previous[(index + 1)...].first { alive.contains($0.packageName) }
+        let above = previous[..<index].last { alive.contains($0.packageName) }
+        return (below ?? above)?.packageName
     }
 
     // MARK: - VM Lifecycle
