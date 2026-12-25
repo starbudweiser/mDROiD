@@ -9,6 +9,10 @@ final class VMManager {
         qemuProcess?.isRunning == true
     }
 
+    var hasRunningAVD: Bool {
+        avdProcesses.values.contains { $0.isRunning }
+    }
+
     func isAVDRunning(_ name: String) -> Bool {
         avdProcesses[name]?.isRunning == true
     }
@@ -60,8 +64,9 @@ final class VMManager {
         }
 
         process.arguments = args
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
+        // Personne ne lit ces sorties : un tube plein bloquerait la machine virtuelle.
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
         process.terminationHandler = { proc in
             Task { @MainActor in
                 onExit(proc.terminationStatus)
@@ -90,8 +95,9 @@ final class VMManager {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: emulatorPath)
         process.arguments = ["-avd", avdName, "-no-window", "-no-boot-anim", "-gpu", "host"]
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
+        // Personne ne lit ces sorties : un tube plein bloquerait la machine virtuelle.
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
         process.terminationHandler = { proc in
             Task { @MainActor in
                 self.avdProcesses.removeValue(forKey: avdName)

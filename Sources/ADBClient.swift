@@ -90,7 +90,7 @@ final class ADBClient {
                 apps.append(AndroidApp(
                     name: displayName,
                     packageName: pkg,
-                    versionName: "1.0",
+                    versionName: "",
                     versionCode: "1",
                     apkPath: nil,
                     sizeBytes: 0,

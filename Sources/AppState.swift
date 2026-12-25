@@ -22,6 +22,7 @@ final class AppState: ObservableObject {
     @Published var showInstallSheet: Bool = false
     @Published var pendingAPKPath: String?
     @Published var isInstallingBrew: Bool = false
+    private var installsInProgress = 0
     @Published var isDownloadingImage: Bool = false
     @Published var isExtractingImage: Bool = false
     @Published var imageDownloadProgress: Double = 0
@@ -95,7 +96,8 @@ final class AppState: ObservableObject {
     }
 
     var isBusy: Bool {
-        isInstallingBrew || isDownloadingImage || vmManager.isQemuRunning
+        isInstallingBrew || isDownloadingImage || installsInProgress > 0
+            || vmManager.isQemuRunning || vmManager.hasRunningAVD || !scrcpyLauncher.activePackageNames.isEmpty
     }
 
     // MARK: - Persistence
@@ -105,7 +107,11 @@ final class AppState: ObservableObject {
               let decoded = try? JSONDecoder().decode(PersistedConfig.self, from: data) else {
             return PersistedConfig()
         }
-        return decoded
+        // Les versions ≤ 1.1.2 enregistraient un paquet inventé « dev.local.… » lors d'une réinstallation.
+        var cleaned = decoded
+        cleaned.trackedDevApps.removeAll { $0.packageName.hasPrefix("dev.local.") }
+        cleaned.watchedAPKs = cleaned.watchedAPKs.filter { !$0.key.hasPrefix("dev.local.") }
+        return cleaned
     }
 
     func saveConfig() {
@@ -439,6 +445,7 @@ final class AppState: ObservableObject {
                 screenProfile: effectiveScreenProfile,
                 orientation: config.orientation,
                 enableAudio: config.bridges.audioMic,
+                enableClipboard: config.bridges.clipboard,
                 enableGamepads: config.bridges.gamepads
             )
         } catch {
@@ -458,6 +465,9 @@ final class AppState: ObservableObject {
             return
         }
         let fileName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+        installsInProgress += 1
+        defer { installsInProgress -= 1 }
+        let manifestPkg = APKManifest.packageName(apkPath: path)
         let beforePkgs = Set((await adbClient.listPackages(adbPath: adb, serial: target.serial, trackedDevApps: [])).map(\.packageName))
         let res = await adbClient.installAPK(adbPath: adb, serial: target.serial, apkPath: path)
         if !res.succeeded {
@@ -466,54 +476,64 @@ final class AppState: ObservableObject {
         }
 
         let afterPkgs = await adbClient.listPackages(adbPath: adb, serial: target.serial, trackedDevApps: [])
-        let detectedPkg = afterPkgs.first(where: { !beforePkgs.contains($0.packageName) })?.packageName
+        let detectedPkg = manifestPkg
+            ?? afterPkgs.first(where: { !beforePkgs.contains($0.packageName) })?.packageName
+            ?? config.trackedDevApps.first(where: { $0.apkPath == path })?.packageName
         let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int64) ?? 0
-        let pkgGuess = detectedPkg ?? "dev.local.\(fileName.lowercased().replacingOccurrences(of: "-", with: "_"))"
-        var devApp = AndroidApp(
-            name: fileName,
-            packageName: pkgGuess,
-            versionName: "debug",
-            versionCode: "1",
-            apkPath: path,
-            sizeBytes: size,
-            isDevApp: true,
-            isSystemApp: false,
-            hasDockLauncher: createDockLauncher,
-            isWatchingAPK: watchAPK,
-            lastModified: Date(),
-            tileColorHex: "0a84ff"
-        )
 
-        if createDockLauncher, let scrcpy = EnvironmentService.shared.locate("scrcpy", customPath: config.customScrcpyPath) {
-            let profile = effectiveScreenProfile
-            let visibleFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-            let winSize = profile.windowSize(for: config.orientation, visibleFrame: visibleFrame)
-            _ = try? DockBridge.createLauncher(
-                for: devApp,
-                serial: target.serial,
-                scrcpyPath: scrcpy,
-                screenSpec: profile.scrcpySpec(for: config.orientation),
-                windowSize: winSize
+        // Sans identifiant de paquet certain, on n'enregistre ni suivi, ni surveillance, ni lanceur.
+        if let pkg = detectedPkg {
+            let previous = config.trackedDevApps.first(where: { $0.packageName == pkg })
+            var devApp = AndroidApp(
+                name: previous?.name ?? fileName,
+                packageName: pkg,
+                versionName: "debug",
+                versionCode: "1",
+                apkPath: path,
+                sizeBytes: size,
+                isDevApp: true,
+                isSystemApp: false,
+                hasDockLauncher: DockBridge.hasLauncher(packageName: pkg),
+                isWatchingAPK: watchAPK,
+                lastModified: Date(),
+                tileColorHex: "0a84ff"
             )
-            devApp.hasDockLauncher = true
-        }
 
-        if watchAPK {
-            config.watchedAPKs[devApp.packageName] = path
-            apkWatcher.watch(packageName: devApp.packageName, apkPath: path)
-        }
+            if createDockLauncher, let scrcpy = EnvironmentService.shared.locate("scrcpy", customPath: config.customScrcpyPath) {
+                let profile = effectiveScreenProfile
+                let visibleFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+                let winSize = profile.windowSize(for: config.orientation, visibleFrame: visibleFrame)
+                let launcher = try? DockBridge.createLauncher(
+                    for: devApp,
+                    serial: target.serial,
+                    scrcpyPath: scrcpy,
+                    screenSpec: profile.scrcpySpec(for: config.orientation),
+                    windowSize: winSize,
+                    bridges: config.bridges
+                )
+                if launcher != nil { devApp.hasDockLauncher = true }
+            }
 
-        config.trackedDevApps.removeAll(where: { $0.packageName == devApp.packageName })
-        config.trackedDevApps.insert(devApp, at: 0)
-        saveConfig()
+            if watchAPK {
+                config.watchedAPKs[pkg] = path
+                apkWatcher.watch(packageName: pkg, apkPath: path)
+            } else {
+                config.watchedAPKs.removeValue(forKey: pkg)
+                apkWatcher.unwatch(packageName: pkg)
+            }
+
+            config.trackedDevApps.removeAll(where: { $0.packageName == pkg })
+            config.trackedDevApps.insert(devApp, at: 0)
+            saveConfig()
+        }
 
         showBanner(L.t("status.apk_installed", fileName), isError: false)
         if config.bridges.notifications {
             macBridges.postNotification(title: "mDROÏD", body: L.t("status.apk_installed", fileName))
         }
         await refreshApps()
-        if openLogcat {
-            selectedAppPackage = devApp.packageName
+        if openLogcat, let pkg = detectedPkg {
+            selectedAppPackage = pkg
             restartLogcat()
         }
     }
@@ -552,7 +572,8 @@ final class AppState: ObservableObject {
                 serial: target.serial,
                 scrcpyPath: scrcpy,
                 screenSpec: profile.scrcpySpec(for: config.orientation),
-                windowSize: winSize
+                windowSize: winSize,
+                bridges: config.bridges
             )
             if let idx = apps.firstIndex(where: { $0.packageName == app.packageName }) {
                 apps[idx].hasDockLauncher = true
@@ -567,7 +588,8 @@ final class AppState: ObservableObject {
         guard let target = selectedTarget,
               let adb = EnvironmentService.shared.locate("adb", customPath: config.customAdbPath) else { return }
         Task {
-            _ = await adbClient.clearAppData(adbPath: adb, serial: target.serial, packageName: app.packageName)
+            let res = await adbClient.clearAppData(adbPath: adb, serial: target.serial, packageName: app.packageName)
+            if !res.succeeded || !res.stdout.contains("Success") { showFailure(res) }
         }
     }
 
@@ -575,7 +597,11 @@ final class AppState: ObservableObject {
         guard let target = selectedTarget,
               let adb = EnvironmentService.shared.locate("adb", customPath: config.customAdbPath) else { return }
         Task {
-            _ = await adbClient.uninstallPackage(adbPath: adb, serial: target.serial, packageName: app.packageName)
+            let res = await adbClient.uninstallPackage(adbPath: adb, serial: target.serial, packageName: app.packageName)
+            guard res.succeeded, res.stdout.contains("Success") else {
+                showFailure(res)
+                return
+            }
             apkWatcher.unwatch(packageName: app.packageName)
             config.watchedAPKs.removeValue(forKey: app.packageName)
             config.trackedDevApps.removeAll(where: { $0.packageName == app.packageName })
@@ -599,6 +625,8 @@ final class AppState: ObservableObject {
             if ok {
                 showBanner(L.t("status.screenshot_saved", name), isError: false)
                 NSWorkspace.shared.activateFileViewerSelecting([outURL])
+            } else {
+                showBanner(L.t("err.screenshot"), isError: true)
             }
         }
     }
@@ -623,6 +651,10 @@ final class AppState: ObservableObject {
 
     func downloadLineageImage() {
         guard !isDownloadingImage else { return }
+        guard !vmManager.isQemuRunning else {
+            showBanner(L.t("err.vm_running"), isError: true)
+            return
+        }
         isDownloadingImage = true
         isExtractingImage = false
         imageDownloadProgress = 0
@@ -710,6 +742,11 @@ final class AppState: ObservableObject {
         }
     }
 
+    private func showFailure(_ res: CommandResult) {
+        let detail = (res.stderr.isEmpty ? res.stdout : res.stderr).trimmingCharacters(in: .whitespacesAndNewlines)
+        showBanner(L.t("err.action", detail), isError: true)
+    }
+
     private func showBanner(_ message: String, isError: Bool) {
         statusBanner = message
         statusIsError = isError
@@ -726,19 +763,19 @@ final class AppState: ObservableObject {
     private func loadDemoData() {
         showOnboarding = false
         targets = [
-            AndroidTarget(id: "qemu-mdroid", name: L.t("vm.default_name"), kind: .qemuVM, serial: "127.0.0.1:5555", osVersion: "LineageOS 22 (ARM64)", status: .running, cpuPercent: 11, memoryUsedMB: 1430, memoryTotalMB: 4096),
+            AndroidTarget(id: "qemu-mdroid", name: L.t("vm.default_name"), kind: .qemuVM, serial: "127.0.0.1:5555", osVersion: "LineageOS 23.2 (ARM64)", status: .running, cpuPercent: 11, memoryUsedMB: 1430, memoryTotalMB: 4096),
             AndroidTarget(id: "avd-pixel9", name: "Pixel 9 API 35 (AVD)", kind: .avd, serial: "Pixel_9_API_35", osVersion: "Android SDK", status: .stopped),
             AndroidTarget(id: "usb-pixel8", name: "Pixel 8 Pro (USB)", kind: .usbDevice, serial: "38121FDH300", osVersion: "Android 15", status: .connected)
         ]
         selectedTargetID = "qemu-mdroid"
         apps = [
-            AndroidApp(name: "mNOTES Debug", packageName: "fr.stephan.mnotes.debug", versionName: "0.4.2", versionCode: "42", apkPath: "/tmp/app-debug.apk", sizeBytes: 29_779_558, isDevApp: true, isSystemApp: false, isRunningWindow: true, hasDockLauncher: true, isWatchingAPK: true, lastModified: Date().addingTimeInterval(-240), tileColorHex: "0a84ff"),
-            AndroidApp(name: "SkyCompanion", packageName: "fr.stephan.skycompanion", versionName: "1.1.0-rc2", versionCode: "110", apkPath: "/tmp/sky.apk", sizeBytes: 43_201_331, isDevApp: true, isSystemApp: false, isRunningWindow: false, hasDockLauncher: true, isWatchingAPK: false, lastModified: Date().addingTimeInterval(-86400), tileColorHex: "5e5ce6"),
-            AndroidApp(name: "ChronoLab", packageName: "fr.stephan.chronolab.debug", versionName: "0.9.1", versionCode: "91", apkPath: "/tmp/chrono.apk", sizeBytes: 17_616_076, isDevApp: true, isSystemApp: false, isRunningWindow: false, hasDockLauncher: false, isWatchingAPK: false, hasNewerBuild: true, lastModified: Date().addingTimeInterval(-720), tileColorHex: "30d158"),
+            AndroidApp(name: "mNOTES Debug", packageName: "com.example.mnotes.debug", versionName: "0.4.2", versionCode: "42", apkPath: "/tmp/app-debug.apk", sizeBytes: 29_779_558, isDevApp: true, isSystemApp: false, isRunningWindow: true, hasDockLauncher: true, isWatchingAPK: true, lastModified: Date().addingTimeInterval(-240), tileColorHex: "0a84ff"),
+            AndroidApp(name: "SkyCompanion", packageName: "com.example.skycompanion", versionName: "1.1.0-rc2", versionCode: "110", apkPath: "/tmp/sky.apk", sizeBytes: 43_201_331, isDevApp: true, isSystemApp: false, isRunningWindow: false, hasDockLauncher: true, isWatchingAPK: false, lastModified: Date().addingTimeInterval(-86400), tileColorHex: "5e5ce6"),
+            AndroidApp(name: "ChronoLab", packageName: "com.example.chronolab.debug", versionName: "0.9.1", versionCode: "91", apkPath: "/tmp/chrono.apk", sizeBytes: 17_616_076, isDevApp: true, isSystemApp: false, isRunningWindow: false, hasDockLauncher: false, isWatchingAPK: false, hasNewerBuild: true, lastModified: Date().addingTimeInterval(-720), tileColorHex: "30d158"),
             AndroidApp(name: "F-Droid", packageName: "org.fdroid.fdroid", versionName: "1.21.1", versionCode: "1021", apkPath: nil, sizeBytes: 12_687_769, isDevApp: false, isSystemApp: false, tileColorHex: "ff9f0a"),
             AndroidApp(name: L.t("app.android_settings"), packageName: "com.android.settings", versionName: "Android 15", versionCode: "35", apkPath: nil, sizeBytes: 0, isDevApp: false, isSystemApp: true, tileColorHex: "8e8e93")
         ]
-        selectedAppPackage = "fr.stephan.mnotes.debug"
+        selectedAppPackage = "com.example.mnotes.debug"
         logEntries = [
             LogEntry(timestamp: "01:02:14.208", level: .info, tag: "MainActivity", message: "onCreate: restored 14 notes from Room DB in 18ms"),
             LogEntry(timestamp: "01:02:14.412", level: .info, tag: "VirtDisplay", message: "scrcpy stream attached · displayId=2 · 1080x2424@60Hz"),

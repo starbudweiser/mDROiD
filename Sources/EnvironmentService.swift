@@ -90,11 +90,7 @@ final class EnvironmentService {
         try fm.moveItem(at: tempURL, to: tarURL)
 
         onProgress(1.0, true)
-        let extract = await ProcessRunner.run(
-            executable: "/usr/bin/tar",
-            arguments: ["-xf", tarURL.path, "-C", Paths.imagesDirectory.path],
-            timeout: 300
-        )
+        let extract = await extractImage(tarPath: tarURL.path, into: Paths.imagesDirectory)
         try? fm.removeItem(at: tarURL)
 
         guard extract.succeeded, let imagePath = resolveVMImage(customPath: nil) else {
@@ -105,6 +101,15 @@ final class EnvironmentService {
             )
         }
         return imagePath
+    }
+
+    /// Un nouveau téléchargement ne remplace jamais le disque de données (applis et réglages Android).
+    func extractImage(tarPath: String, into directory: URL) async -> CommandResult {
+        var arguments = ["-xf", tarPath, "-C", directory.path]
+        if FileManager.default.fileExists(atPath: directory.appendingPathComponent("vdb.qcow2").path) {
+            arguments += ["--exclude", "vdb.qcow2"]
+        }
+        return await ProcessRunner.run(executable: "/usr/bin/tar", arguments: arguments, timeout: 300)
     }
 
     func discoverAVDs() -> [String] {

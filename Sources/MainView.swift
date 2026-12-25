@@ -224,8 +224,8 @@ struct MainView: View {
             .padding(.horizontal, 10)
 
             VStack(spacing: 6) {
-                kvRow(L.t("vm.allocated"), "\(profile.vCPUs) vCPU · \(profile.memoryMB / 1024) Go RAM")
-                kvRow(L.t("vm.load"), String(format: "%.0f %% · %.1f Go", vm?.cpuPercent ?? 0, ramGB))
+                kvRow(L.t("vm.allocated"), "\(profile.vCPUs) vCPU · \(profile.memoryMB / 1024) \(L.t("unit.gb")) RAM")
+                kvRow(L.t("vm.load"), String(format: "%.0f %% · %.1f %@", vm?.cpuPercent ?? 0, ramGB, L.t("unit.gb")))
                 kvRow(L.t("vm.screen"), "\(dims.width)×\(dims.height) · \(screen.dpi) dpi")
 
                 HStack(spacing: 2) {
@@ -365,7 +365,7 @@ struct MainView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
-                    Text("\(statusLabel(target?.status ?? .stopped)) · \(target?.osVersion ?? "") · 60 ips")
+                    Text("\(statusLabel(target?.status ?? .stopped)) · \(target?.osVersion ?? "") · 60 \(L.t("unit.fps"))")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.text2)
                         .lineLimit(1)
@@ -766,16 +766,18 @@ struct MainView: View {
 
     private func appSubtitle(_ app: AndroidApp) -> String {
         let ver = app.versionName.first?.isNumber == true ? "v\(app.versionName)" : app.versionName
-        var parts = [app.packageName, ver]
+        var parts = [app.packageName]
+        if !ver.isEmpty { parts.append(ver) }
         if app.isWatchingAPK { parts.append(L.t("app.watch_active")) }
         else if app.hasDockLauncher { parts.append(L.t("app.dock_created")) }
         return parts.joined(separator: " · ")
     }
 
     private func formatSize(_ bytes: Int64, isSystem: Bool) -> String {
-        if isSystem || bytes <= 0 { return L.t("badge.system") }
+        if isSystem { return L.t("badge.system") }
+        if bytes <= 0 { return "—" }
         let mb = Double(bytes) / (1024.0 * 1024.0)
-        return String(format: "%.1f Mo", mb)
+        return String(format: "%.1f %@", mb, L.t("unit.mb"))
     }
 
     private func logColor(_ level: LogLevel) -> Color {

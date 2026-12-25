@@ -165,7 +165,7 @@ struct SettingsView: View {
                                     Text(L.t("settings.screen_profile.device")).tag(preset.id)
                                 }
                             } else {
-                                Text("\(preset.name) (\(preset.width)×\(preset.height))").tag(preset.id)
+                                Text("\(preset.displayName) (\(preset.width)×\(preset.height))").tag(preset.id)
                             }
                         }
                     }

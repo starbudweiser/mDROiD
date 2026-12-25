@@ -51,6 +51,12 @@ enum ProcessRunner {
             }
             let box = FinishBox()
 
+            // Les tubes sont vidés pendant l'exécution : au-delà de 64 Ko, le processus resterait bloqué.
+            final class DataBox: @unchecked Sendable { var data = Data() }
+            let output = DataBox()
+            let errors = DataBox()
+            let readers = DispatchGroup()
+
             let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
             timer.schedule(deadline: .now() + timeout)
             timer.setEventHandler {
@@ -60,19 +66,26 @@ enum ProcessRunner {
             }
             timer.resume()
 
+            let launched = DispatchSemaphore(value: 0)
             process.terminationHandler = { proc in
                 timer.cancel()
                 guard box.tryMarkFinished() else { return }
 
-                let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                let stdout = String(data: outData, encoding: .utf8) ?? ""
-                let stderr = String(data: errData, encoding: .utf8) ?? ""
+                launched.wait()
+                readers.wait()
+                let stdout = String(decoding: output.data, as: UTF8.self)
+                let stderr = String(decoding: errors.data, as: UTF8.self)
                 continuation.resume(returning: CommandResult(exitCode: proc.terminationStatus, stdout: stdout, stderr: stderr))
             }
 
             do {
                 try process.run()
+                for (pipe, target) in [(outPipe, output), (errPipe, errors)] {
+                    DispatchQueue.global(qos: .userInitiated).async(group: readers) {
+                        target.data = pipe.fileHandleForReading.readDataToEndOfFile()
+                    }
+                }
+                launched.signal()
             } catch {
                 timer.cancel()
                 if box.tryMarkFinished() {

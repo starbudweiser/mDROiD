@@ -55,6 +55,14 @@ struct ScreenProfile: Codable, Equatable, Identifiable {
 
     var isDeviceNative: Bool { id == Self.deviceAutoID }
 
+    var displayName: String {
+        switch id {
+        case "tablet11": return L.t("screen.tablet")
+        case "fold": return L.t("screen.fold")
+        default: return name
+        }
+    }
+
     func resolved(for target: AndroidTarget?) -> ScreenProfile {
         guard isDeviceNative else { return self }
         if let w = target?.screenWidth, let h = target?.screenHeight, w > 0, h > 0 {

@@ -83,10 +83,13 @@ final class ScrcpyLauncher {
         }
 
         let pkg = app.packageName
-        process.terminationHandler = { _ in
+        process.terminationHandler = { finished in
             outPipe.fileHandleForReading.readabilityHandler = nil
             errPipe.fileHandleForReading.readabilityHandler = nil
+            let identifier = ObjectIdentifier(finished)
             Task { @MainActor in
+                // Après une relance, l'ancien processus ne doit pas effacer le suivi du nouveau.
+                guard self.activeProcesses[pkg].map(ObjectIdentifier.init) == identifier else { return }
                 self.activeProcesses.removeValue(forKey: pkg)
                 onExit(pkg)
             }
@@ -103,6 +106,7 @@ final class ScrcpyLauncher {
         screenProfile: ScreenProfile,
         orientation: ScreenOrientation,
         enableAudio: Bool,
+        enableClipboard: Bool,
         enableGamepads: Bool
     ) throws {
         let key = "__mirror__\(serial)"
@@ -125,6 +129,7 @@ final class ScrcpyLauncher {
         ]
         if orientation == .landscape { args.append("--display-orientation=90") }
         if !enableAudio { args.append("--no-audio") }
+        if !enableClipboard { args.append("--no-clipboard-autosync") }
         if enableGamepads { args.append("--gamepad=uhid") }
         process.arguments = args
         process.environment = Self.scrcpyEnvironment()
