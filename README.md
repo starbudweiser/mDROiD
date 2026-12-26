@@ -22,7 +22,7 @@ mDROÏD is a native macOS application (SwiftUI + AppKit) designed for Apple Sili
   - Surveillance d'un fichier `.APK` (auto-réinstallation dès qu'une nouvelle compilation Gradle modifie le fichier).
   - Console Logcat en direct filtrée par paquet et par niveau (`V`, `D`, `I`, `W`, `E`), avec copie et nettoyage rapides.
   - Capture d'écran en un clic enregistrée dans `~/Library/Application Support/mDROÏD/Captures`.
-- **Passerelles macOS :** notifications système, presse-papiers partagé, détection de manettes de jeu (jusqu'à 8) et routage audio/micro.
+- **Passerelles macOS :** notifications système, presse-papiers partagé, détection de manettes de jeu (jusqu'à 8) et son de l'appareil sur le Mac (le micro n'est pas transmis).
 - **Interface Flat Mat Design :** thème sombre et thème clair sable, présence configurable (Dock, barre de menus ou les deux), quatre langues (`fr`, `en`, `es`, `it`), mise à jour automatique signée Developer ID.
 
 ## Prérequis
@@ -34,7 +34,7 @@ mDROÏD is a native macOS application (SwiftUI + AppKit) designed for Apple Sili
 brew install qemu android-platform-tools scrcpy
 ```
 
-- Pour le mode VM autonome : une image disque Android ARM64 (ex. LineageOS 22 ARM64 au format `.img` ou `.qcow2`) à importer dans `Réglages > Sous-système`.
+- Pour le mode VM autonome : une image disque Android ARM64. L'appli peut télécharger LineageOS 23.2 ARM64 (dépôt tiers sur Hugging Face) depuis `Réglages > Sous-système`, ou importer votre propre image `.img` ou `.qcow2`.
 
 ## Compilation et installation locale
 
@@ -48,7 +48,8 @@ DEV=1 ./build_app.sh
 
 ## Documentation
 
-- Guide utilisateur : [docs/GUIDE_UTILISATEUR.md](docs/GUIDE_UTILISATEUR.md) · [PDF](docs/mDROiD_Guide_Utilisateur.pdf)
+- Présentation : [PDF français et anglais](docs/mDRO%C3%8FD-presentation-FR-EN.pdf)
+- Guide utilisateur : [français](docs/GUIDE_UTILISATEUR.md) · [English](docs/USER_GUIDE_EN.md) · [PDF](docs/mDRO%C3%8FD-guide-FR-EN.pdf)
 - Architecture technique : [docs/ARCHITECTURE_DEV.md](docs/ARCHITECTURE_DEV.md) · [PDF](docs/mDROiD_Architecture_Developpeur.pdf)
 
 ## Support / Soutenir

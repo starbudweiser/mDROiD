@@ -1,46 +1,66 @@
-# mDROÏD — Guide utilisateur
+# mDROÏD : guide utilisateur
 
-Version 1.0.0 · Collection DESKTOP MAC TOOLKIT · Starbudweiser & Gemini (Google)
+Version 1.1.2 · DESKTOP MAC TOOLKIT · Starbudweiser & Gemini (Google) · [English version](USER_GUIDE_EN.md)
 
-## 1. Présentation
+mDROÏD installe, ouvre et observe des applications Android depuis un Mac Apple Silicon (macOS 15 ou plus). Chaque appli s'affiche dans sa propre fenêtre. Ni les services Google Play ni un compte Google ne sont nécessaires.
 
-mDROÏD exécute et pilote vos applications Android sur Mac Apple Silicon dans des fenêtres macOS indépendantes, sans nécessiter Google Play Services ni compte Google. L'application gère trois types de cibles Android depuis une seule interface :
+## Les cibles
 
-1. **Sous-système QEMU (Apple HVF) :** une machine virtuelle Android ARM64 headless démarrée localement avec accélération matérielle Hypervisor.framework.
-2. **Émulateurs Android SDK (AVD) :** les appareils virtuels existants dans `~/.android/avd`.
-3. **Appareils physiques (USB ou Wi-Fi) :** tout téléphone ou tablette Android connecté avec le débogage USB actif.
+| Cible | Ce qu'il faut savoir |
+|---|---|
+| VM (sous-système) | **Démarrer** lance QEMU avec l'accélération Apple HVF, sans fenêtre. La connexion adb peut demander jusqu'à une minute. |
+| AV (émulateur SDK) | Les AVD de `~/.android/avd` sont listés. Pour installer et ouvrir des applis, démarrez l'émulateur avant mDROÏD (depuis Android Studio par exemple) et choisissez la ligne « emulator-… ». |
+| US (USB) | Activez le débogage USB sur l'appareil et acceptez la demande d'autorisation. |
+| WF (Wi-Fi) | Un appareil déjà connecté avec `adb connect`. |
 
-## 2. Premier lancement
+La liste des appareils est lue au lancement : branchez l'appareil avant d'ouvrir mDROÏD.
 
-À la première ouverture, mDROÏD vérifie la présence des outils requis :
+## Premier lancement
 
-- `qemu-system-aarch64` (virtualisation ARM64 via Apple HVF)
-- `adb` (`android-platform-tools`, pont de commandes et Logcat)
-- `scrcpy` (affichage vidéo et fenêtres dédiées par application)
-- Une image disque Android ARM64 (`.img` ou `.qcow2`) pour le mode VM autonome.
+Quand `adb` est introuvable, un écran d'accueil montre l'état de QEMU, des platform-tools, de scrcpy et de l'image Android.
 
-Si Homebrew est présent, le bouton **Installer les outils via Homebrew** installe automatiquement les paquets manquants. Vous pouvez également cliquer sur **Continuer (USB / Aperçu)** pour travailler directement avec un appareil branché en USB.
+- **Installer les outils via Homebrew** installe les paquets manquants. Homebrew doit être présent.
+- **Télécharger LineageOS** récupère une image LineageOS 23.2 ARM64 depuis un dépôt tiers sur Hugging Face et l'extrait.
+- **Continuer (USB / Aperçu)** ferme l'écran pour travailler avec un appareil relié.
 
-## 3. Installer et tester un APK
+Pour utiliser votre propre image `.img` ou `.qcow2` : Réglages, Sous-système, **Importer une image**.
 
-1. Glissez-déposez un fichier `.APK` n'importe où dans la fenêtre, ou cliquez sur **+ Installer un APK…** en bas de la barre latérale.
-2. Choisissez les options souhaitées dans la feuille d'installation :
-   - **Créer un lanceur macOS (Dock) :** génère un paquet `<Nom>.app` dans `~/Applications/mDROÏD Apps` pour lancer l'application depuis le Dock ou Spotlight.
-   - **Réinstallation automatique au build :** surveille le fichier `.APK` (par exemple `app/build/outputs/apk/debug/app-debug.apk`). À chaque recompilation, mDROÏD réinstalle automatiquement le nouvel APK sur la cible active.
-   - **Filtrer Logcat après installation :** sélectionne le paquet dans le panneau Logcat inférieur.
-3. Cliquez sur **Ouvrir** dans la liste pour afficher l'application dans sa fenêtre dédiée.
+## Installer un APK
 
-## 4. Console Logcat et captures
+1. Glissez le fichier `.APK` sur la fenêtre, ou cliquez sur **Installer un APK**.
+2. Choisissez les options :
+   - **Créer un lanceur macOS (Dock)** : une `.app` dans `~/Applications/mDROÏD Apps`, pour le Dock ou Spotlight.
+   - **Réinstallation automatique au build** : le fichier est surveillé et réinstallé sur la cible sélectionnée à chaque modification.
+   - **Filtrer Logcat après installation**.
+3. Cliquez sur **Ouvrir** dans la liste.
 
-- Le panneau **Logcat** en bas de la carte principale affiche les journaux en temps réel de l'application sélectionnée.
-- Filtrez l'affichage par niveau minimal : `V` (Verbose), `D` (Debug), `I` (Info), `W` (Avertissement) ou `E` (Erreur).
-- Le bouton **Capture** dans la barre supérieure enregistre une capture PNG de la cible active dans `~/Library/Application Support/mDROÏD/Captures` et la révèle dans le Finder.
+Un lanceur garde la cible, le format d'écran et les passerelles du jour de sa création. La cible doit être allumée.
 
-## 5. Réglages et présence macOS
+## Actions sur une appli
 
-Ouvrez les réglages via l'icône en bas de la barre latérale ou le raccourci `⌘,` :
+- Applis marquées **Dev** : **Ouvrir** et **Réinstaller**.
+- Autres applis : menu **⋯** avec **Créer un lanceur Dock**, **Effacer les données** et **Désinstaller**. Ces deux dernières actions s'exécutent sans demander de confirmation.
+- **Écran complet** recopie tout l'écran de la cible dans une fenêtre.
 
-- **Général :** choix du thème (Clair sable, Sombre, Auto), présence dans macOS (Dock, Dock + Barre de menus, Barre de menus seule) et chemins des outils CLI.
-- **Sous-système :** profil de performances VM (Éco : 2 vCPU / 2 Go, Équilibré : 4 vCPU / 4 Go, Perf : 6 vCPU / 6 Go), sélection de l'image disque ARM64, profil d'écran (Pixel 9, Compact, Tablette 11", Pliable) et orientation.
-- **Passerelles :** activation des notifications macOS, du presse-papiers partagé, des manettes de jeu (jusqu'à 8) et de l'audio/micro.
-- **Mises à jour :** recherche automatique quotidienne dans les releases GitHub avec vérification de signature Developer ID.
+Si une fenêtre d'appli ne s'ouvre pas, la version d'Android n'accepte peut-être pas les écrans virtuels de scrcpy. Utilisez alors **Écran complet**.
+
+## Logcat et captures
+
+La console suit la cible active. Elle affiche les lignes qui contiennent le dernier mot de l'identifiant de l'appli sélectionnée, ainsi que les avertissements et les erreurs de tout le système. Les boutons `V D I W E` fixent le niveau minimal. **Copier** prend les lignes gardées en mémoire (200 au plus), **Vider** les efface.
+
+**Capture** enregistre un PNG dans `~/Library/Application Support/mDROÏD/Captures` et le montre dans le Finder.
+
+Changer l'**orientation** désactive la rotation automatique de la cible. Sur un vrai appareil, réactivez-la ensuite dans ses réglages.
+
+## Réglages (⌘,)
+
+- **Général** : thème (Clair, Sombre, Auto), présence (Dock, Dock et barre de menus, barre seule), emplacement des outils.
+- **Sous-système** : profil Éco (2 vCPU, 2 Go), Équilibré (4 vCPU, 4 Go) ou Perf (6 vCPU, 6 Go), image disque, profil d'écran (Écran de l'appareil, Pixel 9, Compact, Tablette 11", Pliable), orientation. Un nouveau téléchargement de l'image garde le disque de données `vdb.qcow2` ; arrêtez d'abord la machine.
+- **Passerelles** :
+  - Notifications : mDROÏD prévient quand un APK est installé. Les notifications Android ne sont pas relayées.
+  - Presse-papiers : synchronisation entre le Mac et Android.
+  - Manettes : transmises à Android.
+  - Audio / Micro : le son de l'appareil sort sur le Mac. Le micro n'est pas transmis.
+- **Mises à jour** : recherche quotidienne dans les versions GitHub, avec vérification de la signature Developer ID.
+
+mDROÏD existe en français, anglais, espagnol et italien. Licence MIT, fourni en l'état et sans garantie. Inspiré de MacSubsystemForAndroid, sans lien avec ses auteurs.
