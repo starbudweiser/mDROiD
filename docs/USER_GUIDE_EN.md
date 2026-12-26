@@ -9,7 +9,7 @@ mDROÏD installs, opens and watches Android apps from an Apple Silicon Mac (macO
 | Target | What to know |
 |---|---|
 | VM (subsystem) | **Start** launches QEMU with Apple HVF acceleration, without a window. The adb connection can take up to a minute. |
-| AV (SDK emulator) | AVDs in `~/.android/avd` are listed. To install and open apps, start the emulator before mDROÏD (from Android Studio, for example) and pick the “emulator-…” row. |
+| AV (SDK emulator) | AVDs in `~/.android/avd` are listed. To install and open apps, click **Start** and wait until it is running. One launched elsewhere before mDROÏD shows up as “emulator-…”. |
 | US (USB) | Turn on USB debugging on the device and accept the authorization prompt. |
 | WF (Wi-Fi) | A device already connected with `adb connect`. |
 
@@ -39,7 +39,7 @@ A launcher keeps the target, screen format and bridges it was created with. The 
 ## App actions
 
 - Apps tagged **Dev**: **Open** and **Reinstall**.
-- Other apps: the **⋯** menu with **Create Dock launcher**, **Clear data** and **Uninstall**. The last two run without asking for confirmation.
+- Other apps: the **⋯** menu with **Create Dock launcher**, **Clear data** and **Uninstall**. The last two run without asking for confirmation. Uninstall also moves the app's launcher to the Trash.
 - **Full display** mirrors the whole target screen in a window.
 
 If an app window does not open, the Android version may not support scrcpy virtual displays. Use **Full display** instead.
@@ -50,7 +50,7 @@ The console follows the active target. It shows lines that contain the last word
 
 **Screenshot** saves a PNG in `~/Library/Application Support/mDROÏD/Captures` and reveals it in Finder.
 
-Changing **orientation** turns auto-rotate off on the target. On a real device, turn it back on in its settings afterwards.
+Changing **orientation** suspends auto-rotate on the target. The original settings come back when you quit mDROÏD or stop the target. If the device was unplugged in the meantime, they are restored at the next launch that detects it.
 
 ## Settings (⌘,)
 

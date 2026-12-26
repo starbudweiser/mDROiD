@@ -9,7 +9,7 @@ mDROÏD installe, ouvre et observe des applications Android depuis un Mac Apple 
 | Cible | Ce qu'il faut savoir |
 |---|---|
 | VM (sous-système) | **Démarrer** lance QEMU avec l'accélération Apple HVF, sans fenêtre. La connexion adb peut demander jusqu'à une minute. |
-| AV (émulateur SDK) | Les AVD de `~/.android/avd` sont listés. Pour installer et ouvrir des applis, démarrez l'émulateur avant mDROÏD (depuis Android Studio par exemple) et choisissez la ligne « emulator-… ». |
+| AV (émulateur SDK) | Les AVD de `~/.android/avd` sont listés. Pour installer et ouvrir des applis, cliquez sur **Démarrer** et attendez qu'il soit actif. Un émulateur lancé ailleurs avant mDROÏD apparaît sous « emulator-… ». |
 | US (USB) | Activez le débogage USB sur l'appareil et acceptez la demande d'autorisation. |
 | WF (Wi-Fi) | Un appareil déjà connecté avec `adb connect`. |
 
@@ -39,7 +39,7 @@ Un lanceur garde la cible, le format d'écran et les passerelles du jour de sa c
 ## Actions sur une appli
 
 - Applis marquées **Dev** : **Ouvrir** et **Réinstaller**.
-- Autres applis : menu **⋯** avec **Créer un lanceur Dock**, **Effacer les données** et **Désinstaller**. Ces deux dernières actions s'exécutent sans demander de confirmation.
+- Autres applis : menu **⋯** avec **Créer un lanceur Dock**, **Effacer les données** et **Désinstaller**. Ces deux dernières actions s'exécutent sans demander de confirmation. Désinstaller met aussi le lanceur de l'appli à la corbeille.
 - **Écran complet** recopie tout l'écran de la cible dans une fenêtre.
 
 Si une fenêtre d'appli ne s'ouvre pas, la version d'Android n'accepte peut-être pas les écrans virtuels de scrcpy. Utilisez alors **Écran complet**.
@@ -50,7 +50,7 @@ La console suit la cible active. Elle affiche les lignes qui contiennent le dern
 
 **Capture** enregistre un PNG dans `~/Library/Application Support/mDROÏD/Captures` et le montre dans le Finder.
 
-Changer l'**orientation** désactive la rotation automatique de la cible. Sur un vrai appareil, réactivez-la ensuite dans ses réglages.
+Changer l'**orientation** suspend la rotation automatique de la cible. Les réglages d'origine reviennent quand vous quittez mDROÏD ou arrêtez la cible. Si l'appareil a été débranché entre-temps, ils sont rendus au prochain lancement qui le détecte.
 
 ## Réglages (⌘,)
 

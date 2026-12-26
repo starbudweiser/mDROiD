@@ -31,7 +31,7 @@ d.add(title(("Démarrer", "Start"), ("La fenêtre principale", "The main window"
 d.add(title(("Cibles", "Targets"), ("Choisir où tourne l'appli", "Choose where the app runs")) +
       table((["Cible", "Ce qu'il faut savoir"], ["Target", "What to know"]),
             [(["VM (sous-système)", "Démarrer lance QEMU avec l'accélération Apple HVF, sans fenêtre. La connexion adb peut demander jusqu'à une minute."], ["VM (subsystem)", "Start launches QEMU with Apple HVF acceleration, without a window. The adb connection can take up to a minute."]),
-             (["AV (émulateur SDK)", "Les AVD de ~/.android/avd sont listés. Pour installer et ouvrir des applis, démarrez l'émulateur avant mDROÏD (depuis Android Studio par exemple) et choisissez la ligne « emulator-… »."], ["AV (SDK emulator)", "AVDs in ~/.android/avd are listed. To install and open apps, start the emulator before mDROÏD (from Android Studio, for example) and pick the “emulator-…” row."]),
+             (["AV (émulateur SDK)", "Les AVD de ~/.android/avd sont listés. Pour installer et ouvrir des applis, cliquez sur Démarrer et attendez qu'il soit actif. Lancé ailleurs avant mDROÏD, il apparaît sous « emulator-… »."], ["AV (SDK emulator)", "AVDs in ~/.android/avd are listed. To install and open apps, click Start and wait until it is running. One launched elsewhere before mDROÏD shows up as “emulator-…”."]),
              (["US (USB)", "Activez le débogage USB sur l'appareil et acceptez la demande d'autorisation."], ["US (USB)", "Turn on USB debugging on the device and accept the authorization prompt."]),
              (["WF (Wi-Fi)", "Un appareil déjà connecté avec adb connect."], ["WF (Wi-Fi)", "A device already connected with adb connect."])]) +
       note(("Branchez l'appareil avant de lancer mDROÏD : la liste est lue au démarrage.", "Plug the device in before launching mDROÏD: the list is read at startup.")),
@@ -55,7 +55,7 @@ d.add(title(("Applications", "Apps"), ("Au quotidien", "Day to day")) +
              (["Réinstaller", "Sur les applis marquées Dev : réinstalle le même fichier APK."], ["Reinstall", "On apps tagged Dev: reinstalls the same APK file."]),
              (["⋯ Créer un lanceur Dock", "Sur les autres applis : ajoute la .app de lancement."], ["⋯ Create Dock launcher", "On other apps: adds the launcher .app."]),
              (["⋯ Effacer les données", "Vide les données de l'appli, immédiatement et sans confirmation."], ["⋯ Clear data", "Wipes the app data, right away and without confirmation."]),
-             (["⋯ Désinstaller", "Retire l'appli de la cible, sans confirmation."], ["⋯ Uninstall", "Removes the app from the target, without confirmation."]),
+             (["⋯ Désinstaller", "Retire l'appli de la cible, sans confirmation, et met son lanceur à la corbeille."], ["⋯ Uninstall", "Removes the app from the target, without confirmation, and moves its launcher to the Trash."]),
              (["Écran complet", "Recopie l'écran entier de la cible dans une fenêtre."], ["Full display", "Mirrors the whole target screen in a window."])]) +
       note(("Un lanceur garde la cible, le format d'écran et les passerelles du jour de sa création. La cible doit être allumée ; recréez le lanceur si vous en changez.",
             "A launcher keeps the target, screen format and bridges it was created with. The target must be running; create the launcher again if you change them.")),
@@ -71,7 +71,7 @@ d.add(title(("Développement", "Development"), ("Logcat et captures", "Logcat an
                ("<kbd>V</kbd> <kbd>D</kbd> <kbd>I</kbd> <kbd>W</kbd> <kbd>E</kbd> fixent le niveau minimal. La fenêtre montre les 30 dernières lignes.", "<kbd>V</kbd> <kbd>D</kbd> <kbd>I</kbd> <kbd>W</kbd> <kbd>E</kbd> set the minimum level. The window shows the last 30 lines."),
                ("<b>Copier</b> met dans le presse-papiers les lignes gardées en mémoire (200 au plus). <b>Vider</b> les efface.", "<b>Copy</b> puts the lines held in memory (200 at most) on the clipboard. <b>Clear</b> empties them."),
                ("<b>Capture</b> enregistre un PNG dans <code>~/Library/Application Support/mDROÏD/Captures</code> et le montre dans le Finder.", "<b>Screenshot</b> saves a PNG in <code>~/Library/Application Support/mDROÏD/Captures</code> and reveals it in Finder."),
-               ("<b>Orientation</b> change la rotation de la cible et désactive sa rotation automatique. Sur un vrai appareil, réactivez-la ensuite dans ses réglages.", "<b>Orientation</b> changes the target rotation and turns auto-rotate off. On a real device, turn it back on in its settings afterwards.")]),
+               ("<b>Orientation</b> change la rotation de la cible et suspend sa rotation automatique. Les réglages d'origine reviennent quand vous quittez mDROÏD ou arrêtez la cible.", "<b>Orientation</b> changes the target rotation and suspends auto-rotate. The original settings come back when you quit mDROÏD or stop the target.")]),
       ("Développement", "Development"))
 
 # 4
