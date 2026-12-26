@@ -135,15 +135,34 @@ final class Updater: ObservableObject {
         }
     }
 
-    private func swapAndRelaunch(new: URL, work: URL) throws {
-        let target = Bundle.main.bundlePath
-        let script = work.appendingPathComponent("swap.sh")
-        let body = """
+    /// La nouvelle version est copiée à côté et vérifiée avant de toucher à l'appli en place ;
+    /// l'ancienne n'est retirée qu'une fois la nouvelle installée, et revient en cas d'échec.
+    nonisolated static func swapScript(pid: Int32, newApp: String, target: String, work: String,
+                                       opener: String = "/usr/bin/open -g", cleanup: Bool = true) -> String {
+        func quoted(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let parent = (target as NSString).deletingLastPathComponent
+        let token = (work as NSString).lastPathComponent
+        let staged = quoted("\(parent)/.mDROiD-new-\(token).app")
+        let old = quoted("\(parent)/.mDROiD-old-\(token).app")
+        let app = quoted(target)
+        let drop = cleanup ? "rm -rf" : ":"
+        return """
         #!/bin/sh
-        while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.3; done
-        rm -rf "\(target)" && /usr/bin/ditto "\(new.path)" "\(target)" && /usr/bin/open -g "\(target)"
-        rm -rf "\(work.path)"
+        while kill -0 \(pid) 2>/dev/null; do sleep 0.3; done
+        fail() { \(drop) \(staged); \(opener) \(app); exit 1; }
+        /usr/bin/ditto \(quoted(newApp)) \(staged) || fail
+        /usr/bin/codesign --verify --deep --strict \(staged) || fail
+        mv \(app) \(old) || fail
+        if ! mv \(staged) \(app); then mv \(old) \(app); fail; fi
+        \(opener) \(app)
+        \(drop) \(old) \(quoted(work))
         """
+    }
+
+    private func swapAndRelaunch(new: URL, work: URL) throws {
+        let script = work.appendingPathComponent("swap.sh")
+        let body = Self.swapScript(pid: ProcessInfo.processInfo.processIdentifier, newApp: new.path,
+                                   target: Bundle.main.bundlePath, work: work.path)
         try body.write(to: script, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         let p = Process()

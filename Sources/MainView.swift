@@ -365,7 +365,7 @@ struct MainView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
-                    Text("\(statusLabel(target?.status ?? .stopped)) · \(target?.osVersion ?? "") · 60 \(L.t("unit.fps"))")
+                    Text("\(statusLabel(target?.status ?? .stopped)) · \(target?.osVersion ?? "")\(isOnline ? " · 60 \(L.t("unit.fps"))" : "")")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.text2)
                         .lineLimit(1)

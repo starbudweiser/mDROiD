@@ -157,6 +157,8 @@ struct AndroidTarget: Identifiable, Equatable, Codable {
     var screenWidth: Int? = nil
     var screenHeight: Int? = nil
     var screenDPI: Int? = nil
+    /// Nom de l'AVD ; `serial` devient « emulator-… » une fois l'émulateur visible par adb.
+    var avdName: String? = nil
 }
 
 struct AndroidApp: Identifiable, Equatable, Codable {
@@ -246,4 +248,6 @@ struct PersistedConfig: Codable {
     var customScrcpyPath: String = ""
     var watchedAPKs: [String: String] = [:] // packageName -> apkPath
     var trackedDevApps: [AndroidApp] = []
+    /// Réglages de rotation d'avant mDROÏD, par numéro adb : [rotation automatique, rotation manuelle].
+    var savedRotation: [String: [String]]? = nil
 }

@@ -9,6 +9,23 @@ enum DockBridge {
         return Paths.dockLaunchersDirectory.appendingPathComponent("\(safe).app", isDirectory: true)
     }
 
+    /// Lanceurs créés par mDROÏD pour ce paquet, reconnus à leur identifiant (jamais à leur nom).
+    static func launchers(packageName: String) -> [URL] {
+        let items = (try? FileManager.default.contentsOfDirectory(at: Paths.dockLaunchersDirectory, includingPropertiesForKeys: nil)) ?? []
+        let expectedID = "fr.stephan.mdroid.launcher.\(packageName)"
+        return items.filter { item in
+            item.pathExtension == "app"
+                && NSDictionary(contentsOf: item.appendingPathComponent("Contents/Info.plist"))?["CFBundleIdentifier"] as? String == expectedID
+        }
+    }
+
+    /// Mis à la corbeille, donc récupérable.
+    static func removeLaunchers(packageName: String) {
+        for url in launchers(packageName: packageName) {
+            try? FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        }
+    }
+
     /// Deux APK du même nom (« app-debug ») ne doivent pas écraser le lanceur l'un de l'autre.
     private static func freeLauncherURL(for app: AndroidApp) -> URL {
         let url = launcherURL(for: app.name)
@@ -25,18 +42,7 @@ enum DockBridge {
     }
 
     static func hasLauncher(packageName: String) -> Bool {
-        guard let items = try? FileManager.default.contentsOfDirectory(at: Paths.dockLaunchersDirectory, includingPropertiesForKeys: nil) else {
-            return false
-        }
-        let expectedID = "fr.stephan.mdroid.launcher.\(packageName)"
-        for item in items where item.pathExtension == "app" {
-            let plistURL = item.appendingPathComponent("Contents/Info.plist")
-            if let dict = NSDictionary(contentsOf: plistURL),
-               dict["CFBundleIdentifier"] as? String == expectedID {
-                return true
-            }
-        }
-        return false
+        !launchers(packageName: packageName).isEmpty
     }
 
     /// Crée un lanceur natif macOS (.app) permettant d'épingler l'appli Android dans le Dock et Spotlight.

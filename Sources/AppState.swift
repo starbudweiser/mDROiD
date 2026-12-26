@@ -23,6 +23,7 @@ final class AppState: ObservableObject {
     @Published var pendingAPKPath: String?
     @Published var isInstallingBrew: Bool = false
     private var installsInProgress = 0
+    private var rotationChanged: Set<String> = []
     @Published var isDownloadingImage: Bool = false
     @Published var isExtractingImage: Bool = false
     @Published var imageDownloadProgress: Double = 0
@@ -159,10 +160,29 @@ final class AppState: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             if let adb = EnvironmentService.shared.locate("adb", customPath: self.config.customAdbPath) {
+                // La valeur d'origine est mémorisée avant la première modification, et gardée même après un arrêt brutal.
+                if self.config.savedRotation?[target.serial] == nil,
+                   let original = await self.adbClient.rotationSettings(adbPath: adb, serial: target.serial) {
+                    self.config.savedRotation = (self.config.savedRotation ?? [:]).merging([target.serial: original]) { first, _ in first }
+                    self.saveConfig()
+                }
+                self.rotationChanged.insert(target.serial)
                 _ = await self.adbClient.setOrientation(adbPath: adb, serial: target.serial, orientation: orientation)
             }
             self.relaunchActiveAppWindows()
         }
+    }
+
+    /// Rend à l'appareil ses réglages de rotation. Un appareil absent reste en attente jusqu'à sa prochaine détection.
+    private func restoreRotation(serials: [String]) {
+        guard !demoMode, let saved = config.savedRotation,
+              let adb = EnvironmentService.shared.locate("adb", customPath: config.customAdbPath) else { return }
+        for serial in serials {
+            guard let values = saved[serial], ADBClient.restoreRotation(adbPath: adb, serial: serial, values: values) else { continue }
+            config.savedRotation?.removeValue(forKey: serial)
+            rotationChanged.remove(serial)
+        }
+        saveConfig()
     }
 
     private func relaunchActiveAppWindows() {
@@ -229,7 +249,8 @@ final class AppState: ObservableObject {
                 kind: .avd,
                 serial: avd,
                 osVersion: "Android SDK",
-                status: vmManager.isAVDRunning(avd) ? .running : .stopped
+                status: vmManager.isAVDRunning(avd) ? .starting : .stopped,
+                avdName: avd
             ))
         }
 
@@ -241,6 +262,23 @@ final class AppState: ObservableObject {
                     if let idx = discovered.firstIndex(where: { $0.id == "qemu-mdroid" }) {
                         discovered[idx].status = dev.state == "device" ? .running : .offline
                         if dev.state == "device", let metrics = await adbClient.displayMetrics(adbPath: adb, serial: dev.serial) {
+                            discovered[idx].screenWidth = metrics.width
+                            discovered[idx].screenHeight = metrics.height
+                            discovered[idx].screenDPI = metrics.dpi
+                        }
+                    }
+                    continue
+                }
+                // Un émulateur démarré ici garde sa ligne et reçoit son numéro adb.
+                if dev.serial.hasPrefix("emulator-"),
+                   let name = await adbClient.avdName(adbPath: adb, serial: dev.serial),
+                   vmManager.isAVDRunning(name),
+                   let idx = discovered.firstIndex(where: { $0.avdName == name }) {
+                    if dev.state == "device" {
+                        discovered[idx].serial = dev.serial
+                        discovered[idx].status = .running
+                        discovered[idx].osVersion = await adbClient.androidVersion(adbPath: adb, serial: dev.serial)
+                        if let metrics = await adbClient.displayMetrics(adbPath: adb, serial: dev.serial) {
                             discovered[idx].screenWidth = metrics.width
                             discovered[idx].screenHeight = metrics.height
                             discovered[idx].screenDPI = metrics.dpi
@@ -266,6 +304,10 @@ final class AppState: ObservableObject {
         }
 
         targets = discovered
+        // Restes d'une session interrompue (plantage, appareil débranché avant la fermeture).
+        let leftovers = discovered.filter { $0.status.isOnline && !rotationChanged.contains($0.serial) }.map(\.serial)
+            .filter { config.savedRotation?[$0] != nil }
+        if !leftovers.isEmpty { restoreRotation(serials: leftovers) }
         if !targets.contains(where: { $0.id == selectedTargetID }), let first = targets.first {
             selectedTargetID = first.id
         }
@@ -357,13 +399,22 @@ final class AppState: ObservableObject {
             }
             updateTargetStatus(id: target.id, status: .starting)
             do {
-                try vmManager.startAVD(emulatorPath: emulator, avdName: target.serial) { [weak self] _ in
+                let avd = target.avdName ?? target.serial
+                try vmManager.startAVD(emulatorPath: emulator, avdName: avd) { [weak self] _ in
                     self?.updateTargetStatus(id: target.id, status: .stopped)
+                    Task { await self?.refreshTargets() }
                 }
                 Task {
-                    try? await Task.sleep(nanoseconds: 3_000_000_000)
-                    await refreshTargets()
-                    await refreshApps()
+                    // Le démarrage d'un émulateur prend de quelques secondes à plusieurs minutes.
+                    for _ in 0..<90 {
+                        try? await Task.sleep(nanoseconds: 2_000_000_000)
+                        guard vmManager.isAVDRunning(avd) else { return }
+                        await refreshTargets()
+                        if targets.first(where: { $0.id == target.id })?.status == .running {
+                            await refreshApps()
+                            return
+                        }
+                    }
                 }
             } catch {
                 updateTargetStatus(id: target.id, status: .stopped)
@@ -375,10 +426,12 @@ final class AppState: ObservableObject {
     func stopSelectedTarget() {
         guard let target = selectedTarget else { return }
         if target.kind == .qemuVM {
+            restoreRotation(serials: [target.serial])
             vmManager.stopQemu()
             updateTargetStatus(id: target.id, status: .stopped)
         } else if target.kind == .avd {
-            vmManager.stopAVD(target.serial)
+            restoreRotation(serials: [target.serial])
+            vmManager.stopAVD(target.avdName ?? target.serial)
             updateTargetStatus(id: target.id, status: .stopped)
         }
         adbClient.stopLogcat()
@@ -602,6 +655,7 @@ final class AppState: ObservableObject {
                 showFailure(res)
                 return
             }
+            DockBridge.removeLaunchers(packageName: app.packageName)
             apkWatcher.unwatch(packageName: app.packageName)
             config.watchedAPKs.removeValue(forKey: app.packageName)
             config.trackedDevApps.removeAll(where: { $0.packageName == app.packageName })
@@ -712,6 +766,7 @@ final class AppState: ObservableObject {
     func shutdown() {
         telemetryTimer?.invalidate()
         adbClient.stopLogcat()
+        restoreRotation(serials: Array((config.savedRotation ?? [:]).keys))
         apkWatcher.stopAll()
         scrcpyLauncher.stopAll()
         vmManager.stopAll()

@@ -27,6 +27,12 @@ final class ADBClient {
         return out
     }
 
+    func avdName(adbPath: String, serial: String) async -> String? {
+        let res = await ProcessRunner.run(executable: adbPath, arguments: ["-s", serial, "emu", "avd", "name"], timeout: 5)
+        guard res.succeeded else { return nil }
+        return res.stdout.components(separatedBy: .newlines).first?.trimmingCharacters(in: .whitespaces)
+    }
+
     func androidVersion(adbPath: String, serial: String) async -> String {
         let res = await ProcessRunner.run(executable: adbPath, arguments: ["-s", serial, "shell", "getprop", "ro.build.version.release"], timeout: 5)
         let ver = res.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -141,6 +147,40 @@ final class ADBClient {
             arguments: ["-s", serial, "shell", "pm", "clear", packageName],
             timeout: 15
         )
+    }
+
+    func rotationSettings(adbPath: String, serial: String) async -> [String]? {
+        var values: [String] = []
+        for key in ["accelerometer_rotation", "user_rotation"] {
+            let res = await ProcessRunner.run(executable: adbPath, arguments: ["-s", serial, "shell", "settings", "get", "system", key], timeout: 5)
+            let value = res.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard res.succeeded, Int(value) != nil || value == "null" else { return nil }
+            values.append(value)
+        }
+        return values
+    }
+
+    /// Synchrone et borné : appelé aussi à la fermeture de l'appli.
+    nonisolated static func restoreRotation(adbPath: String, serial: String, values: [String]) -> Bool {
+        guard values.count == 2 else { return false }
+        // « null » : réglage jamais écrit, Android tourne alors automatiquement, en portrait.
+        let settings = [("user_rotation", Int(values[1]) ?? 0), ("accelerometer_rotation", Int(values[0]) ?? 1)]
+        for (key, value) in settings {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: adbPath)
+            process.arguments = ["-s", serial, "shell", "settings", "put", "system", key, String(value)]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            let done = DispatchSemaphore(value: 0)
+            process.terminationHandler = { _ in done.signal() }
+            guard (try? process.run()) != nil else { return false }
+            if done.wait(timeout: .now() + 3) == .timedOut {
+                process.terminate()
+                return false
+            }
+            if process.terminationStatus != 0 { return false }
+        }
+        return true
     }
 
     /// Applique l'orientation portrait (0) ou paysage (1) sur la cible Android via ADB.
